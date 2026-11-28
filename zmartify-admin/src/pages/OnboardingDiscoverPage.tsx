@@ -16,7 +16,7 @@ import { bluetoothOutline, qrCodeOutline } from 'ionicons/icons';
 import { useHistory } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
 import { deviceApi } from '../api/devices';
-import { onboardingFlow } from '../utils/onboardingFlow';
+import { activeClaimToken, onboardingFlow } from '../utils/onboardingFlow';
 import { parseApiError } from '../utils/apiError';
 import { inferControllerProductType, parseControllerIdentity, parseFactoryLabel } from '../utils/factoryLabel';
 import { useAccess } from '../auth/AccessContext';
@@ -33,7 +33,7 @@ export function OnboardingDiscoverPage() {
   const flow = onboardingFlow.load();
   const [controllerIdentity, setControllerIdentity] = useState(flow.deviceId || flow.mac || '');
   const [pairingCode, setPairingCode] = useState('');
-  const [claimToken] = useState(generateClaimToken);
+  const [claimToken] = useState(() => activeClaimToken(flow) ?? generateClaimToken());
   const [displayName, setDisplayName] = useState(flow.displayName || 'Zmartify controller');
   const [domainId, setDomainId] = useState<number | undefined>(flow.selectedDomainId);
   const [siteId, setSiteId] = useState<number | undefined>(flow.selectedSiteId);
@@ -248,7 +248,7 @@ export function OnboardingDiscoverPage() {
               />
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">Pairing code</IonLabel>
+              <IonLabel position="stacked">{nativePlatform ? 'Pairing code' : 'Claim code'}</IonLabel>
               <IonInput
                 maxlength={19}
                 value={nativePlatform ? pairingCode : claimToken}
@@ -258,6 +258,13 @@ export function OnboardingDiscoverPage() {
                 readonly={!nativePlatform}
               />
             </IonItem>
+            {!nativePlatform ? (
+              <p className="text-sm text-muted mt-2">
+                {activeClaimToken(flow)
+                  ? `Staged code valid until ${new Date(flow.expiresAt!).toLocaleTimeString()}. Staging again keeps this code.`
+                  : 'Stage the controller, then run ESPTouch with this code within 10 minutes.'}
+              </p>
+            ) : null}
             <IonItem>
               <IonLabel position="stacked">Display name</IonLabel>
               <IonInput value={displayName} onIonChange={(e) => setDisplayName(e.detail.value || '')} />

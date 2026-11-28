@@ -1,6 +1,6 @@
 # Onboarding af Zmartify AHC9000-controller
 
-Denne manual beskriver installation uden lokal IP-adresse, port forwarding eller adgang fra Zmartify Edge til kundens LAN. ESPTouch V2 bruges kun til at give controlleren Wi-Fi-oplysninger og en sekscifret engangskode. Resten udføres i `app.zmartify.dk`.
+Denne manual beskriver installation uden lokal IP-adresse, port forwarding eller adgang fra Zmartify Edge til kundens LAN. Controlleren får Wi-Fi-oplysninger og en sekscifret engangskode enten via Bluetooth i Zmartify-iPhone-appen (anbefalet) eller via ESPTouch V2 (alternativ). Resten udføres i `app.zmartify.dk`.
 
 ## Forudsætninger
 
@@ -8,7 +8,8 @@ Denne manual beskriver installation uden lokal IP-adresse, port forwarding eller
 - En computer med Chrome eller Edge og et USB-datakabel til at aflæse controllerens identitet.
 - En telefon på kundens 2,4 GHz Wi-Fi.
 - Wi-Fi-navn og adgangskode.
-- Espressifs ESPTouch-app med **ESPTouch V2** og feltet **Custom Data**.
+- Zmartify-iPhone-appen til Bluetooth-onboarding, eller Espressifs ESPTouch-app med **ESPTouch V2** og feltet **Custom Data** som alternativ.
+- Controllerens factory-pairingkode (`XXXX-XXXX-XXXX-XXXX`) fra `labels.csv`. Global administrator kan hente filen under **Controllers → Fleet**. Controlleren skal være flashet med factory-NVS genereret fra samme fil (`scripts/generate_factory_nvs.py` i firmware-repositoryet), ellers kan Bluetooth-onboarding ikke starte.
 - Adgang til `https://app.zmartify.dk` som minimum site-owner på den valgte installation.
 - Kundens netværk tillader DNS samt udgående HTTPS til `api.zmartify.dk` på TCP 443 og MQTT over TLS til `mqtt.zmartify.dk` på TCP 8883.
 
@@ -38,7 +39,17 @@ Der kræves ingen indgående firewallregel, offentlig IP-adresse, lokal controll
 
 Koden er knyttet til controlleren og installationen, udløber efter 10 minutter og kan kun indløses én gang. Fortsæt straks med ESPTouch.
 
-## 3. Forbind controlleren med ESPTouch V2
+## 3. Forbind controlleren via Bluetooth (anbefalet)
+
+1. Tænd controlleren og hold den tæt på telefonen.
+2. Åbn Zmartify-iPhone-appen og vælg den staged controller under **Onboarding**.
+3. Vælg controllerens Bluetooth-navn (`ZMART_` efterfulgt af de sidste seks tegn af MAC-adressen) og indtast factory-pairingkoden. Den bruges som proof-of-possession.
+4. Vælg kundens 2,4 GHz Wi-Fi og indtast adgangskoden.
+5. Vent på succesbeskeden. Appen sender claim-koden og Wi-Fi-oplysningerne til controlleren og afslutter herefter forbindelsen.
+
+Når appen viser succes, er controlleren på Wi-Fi og henter selv sine MQTT-oplysninger. Gå videre til afsnit 4.
+
+## 3a. Alternativ: forbind controlleren med ESPTouch V2
 
 1. Kontrollér, at telefonen er forbundet til kundens 2,4 GHz Wi-Fi.
 2. Åbn Espressifs ESPTouch-app.
@@ -79,6 +90,14 @@ Det kan tage 1-2 minutter efter ESPTouch-succes, før controller- og AHC9000-dat
 - Vent mindst 90 sekunder og vælg derefter **Refresh status**.
 - Kontrollér, at netværket tillader DNS, TCP 443 til `api.zmartify.dk` og TCP 8883 til `mqtt.zmartify.dk`.
 - Hvis koden er udløbet, start onboarding igen i Zmartify og brug den nye kode i ESPTouch V2.
+
+### Labels-download giver 503: factory pairing export is not configured
+
+Serveren mangler `ZMART_EDGE_FACTORY_PAIRING_KEY` i `.env`. Nøglen skal være mindst 32 tegn og er den samme, som factory-NVS blev genereret med. Kontakt udvikleren, før nøglen ændres, fordi allerede flashede controllere ellers ikke kan bruge deres pairingkoder.
+
+### Bluetooth-onboarding siger, at ESPTouch skal bruges
+
+Controlleren har sandsynligvis allerede Wi-Fi-oplysninger, eller factory-pairingkoden mangler. Kontrollér, at controlleren er flashet med den aktuelle factory-NVS, og at det rigtige pairingkode er indtastet. Hvis controlleren stadig har gamle Wi-Fi-oplysninger, slettes de med **AHC9000 USB Recovery** (se nedenfor).
 
 ### Forkert installation eller controller-id
 

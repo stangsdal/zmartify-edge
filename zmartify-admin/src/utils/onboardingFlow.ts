@@ -18,6 +18,11 @@ export interface OnboardingFlowState {
 const KEY = 'zmartify_onboarding_flow_v1';
 const DEFAULT_ONBOARDING_URL = 'http://zmartify-irrigation.local';
 
+export function activeClaimToken(flow: OnboardingFlowState, now = Date.now()): string | undefined {
+  if (!flow.claimToken || !flow.expiresAt) return undefined;
+  return Date.parse(flow.expiresAt) > now ? flow.claimToken : undefined;
+}
+
 export const onboardingFlow = {
   load(): OnboardingFlowState {
     try {

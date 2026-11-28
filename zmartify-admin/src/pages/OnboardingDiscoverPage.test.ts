@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { inferControllerProductType, parseControllerIdentity, parseFactoryLabel } from '../utils/factoryLabel';
+import { activeClaimToken } from '../utils/onboardingFlow';
+
+describe('onboarding claim code reuse', () => {
+  const now = Date.parse('2026-11-28T17:00:00Z');
+
+  it('reuses a staged code until it expires', () => {
+    const flow = { baseUrl: '', claimToken: '755693', expiresAt: '2026-11-28T17:10:00Z' };
+    expect(activeClaimToken(flow, now)).toBe('755693');
+    expect(activeClaimToken(flow, Date.parse('2026-11-28T17:10:00Z'))).toBeUndefined();
+  });
+
+  it('does not reuse a code without a staged expiry', () => {
+    expect(activeClaimToken({ baseUrl: '', claimToken: '755693' }, now)).toBeUndefined();
+  });
+});
 
 describe('factory onboarding label', () => {
   it('parses a valid factory QR URL', () => {
