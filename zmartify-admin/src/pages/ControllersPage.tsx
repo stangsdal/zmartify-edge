@@ -121,7 +121,7 @@ function ControllerFirmwarePanel({ device, releases }: { device: Device; release
       {deployable.length ? (
         <IonItem className="controller-field">
           <IonLabel position="stacked">Release</IonLabel>
-          <IonSelect value={selectedRelease ? `${selectedRelease.id}:${selectedRelease.version}` : ''} onIonChange={(event) => setSelectedReleaseId(event.detail.value)}>
+          <IonSelect interface="popover" value={selectedRelease ? `${selectedRelease.id}:${selectedRelease.version}` : ''} onIonChange={(event) => setSelectedReleaseId(event.detail.value)}>
             {deployable.map((release) => (
               <IonSelectOption key={`${release.id}:${release.version}`} value={`${release.id}:${release.version}`}>{release.name} {release.version}</IonSelectOption>
             ))}
