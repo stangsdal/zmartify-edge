@@ -17,11 +17,20 @@ export type DeviceClaimLink = {
   expires_at: string;
 };
 
-export type DeviceClaimLinkRedeemRequest = {
+export type DeviceClaimPrepareRequest = {
   token: string;
+  device_id: string;
   base_url: string;
+  mac?: string;
+  firmware_version?: string;
+  product_type?: string;
   claim_token: string;
   display_name?: string;
+};
+
+export type DeviceClaimPrepareResponse = {
+  device: { device_id: string };
+  push_payload: Record<string, unknown>;
 };
 
 export const deviceClaimLinksApi = {
@@ -37,6 +46,9 @@ export const deviceClaimLinksApi = {
       max_devices: maxDevices,
     }),
 
-  redeem: (payload: DeviceClaimLinkRedeemRequest): Promise<{ device: { device_id: string } }> =>
-    apiClient.post('/api/v2/device-claim-links/redeem', payload),
+  prepare: (payload: DeviceClaimPrepareRequest): Promise<DeviceClaimPrepareResponse> =>
+    apiClient.post('/api/v2/device-claim-links/prepare', payload),
+
+  confirm: (token: string, deviceId: string): Promise<{ device_id: string }> =>
+    apiClient.post('/api/v2/device-claim-links/confirm', { token, device_id: deviceId }),
 };

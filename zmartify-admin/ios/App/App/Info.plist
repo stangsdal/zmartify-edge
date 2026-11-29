@@ -45,6 +45,8 @@
 	</dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Bluetooth is used to connect and configure Zmartify controllers.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Local network access is used to add and configure Zmartify controllers on your Wi-Fi.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

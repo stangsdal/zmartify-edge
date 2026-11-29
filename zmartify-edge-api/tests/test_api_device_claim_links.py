@@ -109,7 +109,7 @@ def test_claim_links_are_limited_by_site_quota(monkeypatch, tmp_path: Path):
     assert "quota exceeded" in second.json()["detail"]
 
 
-def test_redeem_registers_controller_once_and_rejects_expired_links(monkeypatch, tmp_path: Path):
+def test_prepare_and_confirm_register_controller_once_and_reject_expired_links(monkeypatch, tmp_path: Path):
     client = _client(monkeypatch, tmp_path)
     site_id = _site_with_user("owner", "redeem-owner")
     owner_headers = _login(client, "redeem-owner")
@@ -119,22 +119,24 @@ def test_redeem_registers_controller_once_and_rejects_expired_links(monkeypatch,
     token = _extract_token(sent[0])
 
     device_id = "zmartify-hvac-ahc9000-aabbccddeeff"
-    monkeypatch.setattr(
-        "app.router_device_claim_links.discover_remote_device",
-        lambda base_url: {
-            "base_url": "http://192.168.1.50",
-            "identity": {"device_id": device_id, "mac": "AA:BB:CC:DD:EE:FF", "firmware_version": "0.3.59", "product_type": "hvac"},
-        },
-    )
-    monkeypatch.setattr("app.router_device_claim_links.push_remote_onboarding_config", lambda base_url, payload: {})
-    monkeypatch.setattr("app.router_device_claim_links.get_remote_onboarding_status", lambda base_url: {"state": "claimed"})
+    body = {
+        "token": token,
+        "device_id": device_id,
+        "base_url": "http://192.168.1.50",
+        "mac": "AA:BB:CC:DD:EE:FF",
+        "firmware_version": "0.3.59",
+        "product_type": "hvac",
+        "claim_token": "123456",
+    }
+    prepared = client.post("/api/v2/device-claim-links/prepare", headers=owner_headers, json=body)
+    assert prepared.status_code == 201
+    assert prepared.json()["device"]["site_id"] == site_id
+    assert prepared.json()["push_payload"]["claim_token"] == "123456"
 
-    body = {"token": token, "base_url": "http://192.168.1.50", "claim_token": "123456"}
-    redeemed = client.post("/api/v2/device-claim-links/redeem", headers=owner_headers, json=body)
-    assert redeemed.status_code == 201
-    assert redeemed.json()["device"]["site_id"] == site_id
+    confirmed = client.post("/api/v2/device-claim-links/confirm", headers=owner_headers, json={"token": token, "device_id": device_id})
+    assert confirmed.status_code == 200
 
-    reused = client.post("/api/v2/device-claim-links/redeem", headers=owner_headers, json=body)
+    reused = client.post("/api/v2/device-claim-links/prepare", headers=owner_headers, json=body)
     assert reused.status_code == 400
 
     from app.db import get_connection
@@ -148,12 +150,13 @@ def test_redeem_registers_controller_once_and_rejects_expired_links(monkeypatch,
         )
         conn.commit()
     expired = client.post(
-        "/api/v2/device-claim-links/redeem",
+        "/api/v2/device-claim-links/prepare",
         headers=owner_headers,
-        json={**body, "token": expired_token, "base_url": "http://192.168.1.51"},
+        json={**body, "token": expired_token, "device_id": "zmartify-hvac-ahc9000-112233445566"},
     )
     assert expired.status_code == 400
     assert "expired" in expired.json()["detail"]
+
 
 
 def test_redeem_requires_site_owner(monkeypatch, tmp_path: Path):
@@ -167,8 +170,13 @@ def test_redeem_requires_site_owner(monkeypatch, tmp_path: Path):
     client.post(f"/api/v2/sites/{site_id}/device-claim-links", headers=owner_headers, json={"recipient_email": "owner@example.com"})
 
     response = client.post(
-        "/api/v2/device-claim-links/redeem",
+        "/api/v2/device-claim-links/prepare",
         headers=viewer_headers,
-        json={"token": _extract_token(sent[0]), "base_url": "http://192.168.1.50", "claim_token": "123456"},
+        json={
+            "token": _extract_token(sent[0]),
+            "device_id": "zmartify-hvac-ahc9000-aabbccddeeff",
+            "base_url": "http://192.168.1.50",
+            "claim_token": "123456",
+        },
     )
     assert response.status_code == 403
