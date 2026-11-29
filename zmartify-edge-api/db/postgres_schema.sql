@@ -170,6 +170,29 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens(user_id, expires_at);
 
+CREATE TABLE IF NOT EXISTS site_device_quotas (
+    site_id INTEGER PRIMARY KEY REFERENCES sites(id) ON DELETE CASCADE,
+    max_devices INTEGER NOT NULL CHECK (max_devices >= 0),
+    updated_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS device_claim_links (
+    id BIGSERIAL PRIMARY KEY,
+    uuid TEXT NOT NULL UNIQUE,
+    token_hash TEXT NOT NULL UNIQUE,
+    site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+    recipient_email TEXT NOT NULL,
+    max_devices INTEGER NOT NULL CHECK (max_devices >= 1),
+    claimed_devices INTEGER NOT NULL DEFAULT 0,
+    created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_device_claim_links_site ON device_claim_links(site_id, expires_at);
+
 CREATE TABLE IF NOT EXISTS system_email_settings (
     id SMALLINT PRIMARY KEY CHECK (id = 1),
     host TEXT NOT NULL,

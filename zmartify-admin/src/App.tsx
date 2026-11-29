@@ -38,6 +38,7 @@ import { OnboardingDiscoverPage } from './pages/OnboardingDiscoverPage';
 import { OnboardingClaimPage } from './pages/OnboardingClaimPage';
 import { OnboardingAssignSitePage } from './pages/OnboardingAssignSitePage';
 import { OnboardingCompletePage } from './pages/OnboardingCompletePage';
+import { DeviceClaimRedeemPage } from './pages/DeviceClaimRedeemPage';
 import { SystemsPage } from './pages/SystemsPage';
 import { SiteSystemsPage } from './pages/SiteSystemsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
@@ -148,6 +149,19 @@ export function App() {
         <IonRouterOutlet className={`app-router-outlet${isPublicRoute ? ' app-router-outlet--public' : ''}`}>
         <Route exact path={`${appBase}/login`} component={LoginPage} />
           <Route exact path={`${appBase}/privacy`} component={PrivacyPage} />
+          <Route
+            exact
+            path={`${appBase}/device-claim`}
+            render={() => {
+              if (!authChecked) {
+                return authLoadingView;
+              }
+              if (!isAuthenticated) {
+                return <Redirect to={`${appBase}/login${window.location.search}`} />;
+              }
+              return <DeviceClaimRedeemPage />;
+            }}
+          />
           <Route
             exact
             path={`${appBase}/sites/:siteRef`}

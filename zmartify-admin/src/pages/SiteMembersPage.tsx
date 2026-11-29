@@ -4,6 +4,7 @@ import { AppHeader } from '../components/AppHeader';
 import { PageSubNav, sitesHubNav } from '../components/PageSubNav';
 import { useAccess } from '../auth/AccessContext';
 import { SiteInvitation, SiteMembership, SiteMembershipCandidate, siteMembersApi } from '../api/siteMembers';
+import { DeviceClaimLinksPanel } from '../components/DeviceClaimLinksPanel';
 
 const productTypes = ['hvac', 'irrigation', 'weather', 'energy'];
 
@@ -141,6 +142,8 @@ export function SiteMembersPage() {
                   {manageableSites.map((site) => <IonSelectOption key={site.id} value={site.id}>{site.name}</IonSelectOption>)}
                 </IonSelect>
               </IonItem>
+
+              {siteId !== null ? <DeviceClaimLinksPanel siteId={siteId} isAdministrator={isAdministrator} /> : null}
 
               <section className="rounded-2xl app-surface p-4 shadow-soft border border-slate-100">
                 <h2 className="text-lg font-semibold">Invite person</h2>

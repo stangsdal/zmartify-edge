@@ -88,6 +88,7 @@ from app.router_v2_core import create_core_v2_router
 from app.router_v2_device_ota import create_device_ota_v2_router
 from app.router_v2_device_lifecycle import create_device_lifecycle_v2_router
 from app.router_v2_device_bootstrap import create_device_bootstrap_v2_router
+from app.router_device_claim_links import create_device_claim_links_v2_router
 from app.router_v2_device_domain import create_device_domain_v2_router
 from app.router_v2_nilan import create_nilan_v2_router
 from app.router_v2_mobile_events import create_mobile_events_v2_router
@@ -598,6 +599,7 @@ app.include_router(create_irrigation_v2_router(_resolve_device_site_pk_id))
 app.include_router(create_mobile_ws_v2_router(_resolve_device_site_pk_id, zone_stream_hub))
 app.include_router(create_device_lifecycle_v2_router())
 app.include_router(create_device_bootstrap_v2_router())
+app.include_router(create_device_claim_links_v2_router())
 app.include_router(create_device_ota_v2_router())
 app.include_router(
     create_device_domain_v2_router(

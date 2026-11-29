@@ -80,10 +80,14 @@ export function LoginPage() {
     : typeof window !== 'undefined' ? window.location.origin : 'https://app.zmartify.dk';
 
   const navigateToHome = () => {
-    history.replace(`${appBase}/home`);
+    const deviceClaimToken = new URLSearchParams(location.search).get('device_claim_token');
+    const target = deviceClaimToken
+      ? `${appBase}/device-claim?device_claim_token=${encodeURIComponent(deviceClaimToken)}`
+      : `${appBase}/home`;
+    history.replace(target);
     window.setTimeout(() => {
       if (window.location.pathname === `${appBase}/login`) {
-        window.location.assign(`${appBase}/home`);
+        window.location.assign(target);
       }
     }, 200);
   };

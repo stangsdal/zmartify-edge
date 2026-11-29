@@ -67,6 +67,19 @@ def send_password_reset(*, recipient: str, display_name: str, reset_url: str, ex
     )
 
 
+def send_device_claim_link(*, recipient: str, site_name: str, claim_url: str, expires_at: str) -> None:
+    _send_email(
+        recipient=recipient,
+        subject=f"Add a controller to {site_name}",
+        content=(
+            f"You have been invited to add a new controller to {site_name} in Zmartify.\n\n"
+            f"Open this link to register the controller:\n{claim_url}\n\n"
+            f"The link expires at {expires_at} and can only be used to add the number of controllers it was issued for.\n"
+            "If you did not expect this email, you can safely ignore it.\n"
+        ),
+    )
+
+
 def send_smtp_test_email(*, recipient: str) -> None:
     _send_email(
         recipient=recipient,
