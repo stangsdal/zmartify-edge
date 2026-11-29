@@ -29,6 +29,7 @@ from app.registry import (
     get_device,
     rotate_mqtt_client_password,
 )
+from esp_idf_nvs_partition_gen.nvs_partition_gen import Page, nvs_close, nvs_open, write_entry
 
 _EDGE_URL = (os.getenv("ZMART_EDGE_PUBLIC_API_BASE") or "https://api.zmartify.dk").strip().rstrip("/")
 _MQTT_URI = (os.getenv("ZMART_EDGE_PUBLIC_MQTT_URI") or "mqtts://mqtt.zmartify.dk:8883").strip()
@@ -79,6 +80,20 @@ def _factory_pairing_code(device_id: str, mac: str) -> str:
 
 def _safe_csv_cell(value: str) -> str:
     return f"'{value}" if value.startswith(("=", "+", "-", "@")) else value
+
+
+_FACTORY_NVS_SIZE = 0x10000
+
+
+def _build_factory_nvs_image(pairing_code: str) -> bytes:
+    """Build the same NVS image as scripts/generate_factory_nvs.py (namespace cfg, key factory_pop)."""
+    output = io.BytesIO()
+    nvs = nvs_open(output, _FACTORY_NVS_SIZE, Page.VERSION2)
+    write_entry(nvs, "cfg", "namespace", "", "")
+    write_entry(nvs, "factory_pop", "data", "string", pairing_code)
+    nvs_close(nvs)
+    # The generator appends a trailing spare page; the partition is exactly _FACTORY_NVS_SIZE bytes.
+    return output.getvalue()[:_FACTORY_NVS_SIZE]
 
 
 def create_device_bootstrap_v2_router() -> APIRouter:
@@ -159,6 +174,39 @@ def create_device_bootstrap_v2_router() -> APIRouter:
             media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": 'attachment; filename="zmartify-device-labels.csv"'},
         )
+
+    @router.get("/devices/{device_id}/bootstrap/factory-nvs")
+    def export_factory_nvs(device_id: str, request: Request) -> dict:
+        auth_user: AuthenticatedUser | None = getattr(request.state, "auth_user", None)
+        if auth_user is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="authentication required")
+        try:
+            require_global_admin(auth_user)
+        except AuthError as exc:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+
+        try:
+            device = get_device(device_id)
+        except RegistryNotFoundError as exc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+        mac = str(device.get("mac") or "").strip()
+        if not mac:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="device has no MAC address")
+
+        image = _build_factory_nvs_image(_factory_pairing_code(device_id, mac))
+        audit_action(
+            actor_user_id=auth_user.user_id,
+            action="export_factory_device_nvs",
+            resource_type="device",
+            resource_id=device_id,
+        )
+        return {
+            "device_id": device_id,
+            "mac": mac.upper(),
+            "size": len(image),
+            "sha256": hashlib.sha256(image).hexdigest(),
+            "nvs_base64": base64.b64encode(image).decode("ascii"),
+        }
 
     @router.post("/devices/bootstrap/stage", status_code=status.HTTP_201_CREATED)
     def stage_device_bootstrap(payload: DeviceBootstrapStageIn, request: Request) -> dict:

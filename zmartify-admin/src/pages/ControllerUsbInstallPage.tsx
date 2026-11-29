@@ -1,0 +1,141 @@
+import { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { IonButton, IonCard, IonCardContent, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/react';
+import { ESPLoader, Transport } from 'esptool-js';
+import { deviceApi } from '../api/devices';
+import type { FactoryNvsExport } from '../types/api';
+import {
+  arrayBufferToBinaryString,
+  base64ToBinaryString,
+  type FirmwareReleaseEntry,
+  latestRecoveryRelease,
+  macAddressesMatch,
+  sha256Hex,
+} from '../utils/usbInstall';
+
+const FACTORY_NVS_ADDRESS = 0x9000;
+const RECOVERY_ADDRESS = 0x0;
+const FLASH_BAUDRATE = 115200;
+const ROM_BAUDRATE = 115200;
+
+async function loadRecoveryImage(): Promise<{ data: string; sha256: string }> {
+  const releasesResponse = await fetch(`${import.meta.env.BASE_URL}firmware/ahc9000/releases.json`, { cache: 'no-store' });
+  if (!releasesResponse.ok) {
+    throw new Error('Kunne ikke hente firmware-listen.');
+  }
+  const releases = (await releasesResponse.json()) as { releases: FirmwareReleaseEntry[] };
+  const release = latestRecoveryRelease(releases.releases);
+  const imageResponse = await fetch(`${import.meta.env.BASE_URL}firmware/ahc9000/${release.recovery.path}`, { cache: 'no-store' });
+  if (!imageResponse.ok) {
+    throw new Error(`Kunne ikke hente recovery-firmware ${release.version}.`);
+  }
+  const data = arrayBufferToBinaryString(await imageResponse.arrayBuffer());
+  const digest = await sha256Hex(data);
+  if (digest !== release.recovery.sha256) {
+    throw new Error('Recovery-firmware fejlede checksum-kontrollen. Installationen er afbrudt.');
+  }
+  return { data, sha256: digest };
+}
+
+async function verifyFactoryNvs(nvs: FactoryNvsExport): Promise<string> {
+  const data = base64ToBinaryString(nvs.nvs_base64);
+  if (data.length !== nvs.size || (await sha256Hex(data)) !== nvs.sha256) {
+    throw new Error('Label-data fra serveren fejlede checksum-kontrollen.');
+  }
+  return data;
+}
+
+export function ControllerUsbInstallPage() {
+  const { id } = useParams<{ id: string }>();
+  const deviceId = decodeURIComponent(id);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [progress, setProgress] = useState<number | null>(null);
+
+  const install = async () => {
+    setBusy(true);
+    setError('');
+    setProgress(null);
+    let transport: Transport | null = null;
+    try {
+      if (!('serial' in navigator)) {
+        throw new Error('Browseren understøtter ikke USB-installation. Brug Chrome eller Edge på en computer.');
+      }
+      setStatus('Henter label-data og recovery-firmware...');
+      const nvs = await deviceApi.getFactoryNvs(deviceId);
+      const nvsData = await verifyFactoryNvs(nvs);
+      const recovery = await loadRecoveryImage();
+
+      setStatus('Vælg controllerens USB-port...');
+      const port = await navigator.serial.requestPort();
+      transport = new Transport(port);
+      const loader = new ESPLoader({ transport, baudrate: FLASH_BAUDRATE, romBaudrate: ROM_BAUDRATE });
+      setStatus('Forbinder til controlleren...');
+      const chip = await loader.main();
+      if (!chip.includes('ESP32-S3')) {
+        throw new Error(`Forkert chip (${chip}). Vælg controllerens USB-port.`);
+      }
+
+      const mac = await loader.chip.readMac(loader);
+      if (!macAddressesMatch(mac, nvs.mac)) {
+        throw new Error(`MAC-adressen på porten (${mac}) matcher ikke controlleren (${nvs.mac}). Installationen er afbrudt.`);
+      }
+
+      setStatus('Installerer recovery-firmware og label-data. Hold USB-kablet tilsluttet.');
+      await loader.writeFlash({
+        fileArray: [
+          { data: recovery.data, address: RECOVERY_ADDRESS },
+          { data: nvsData, address: FACTORY_NVS_ADDRESS },
+        ],
+        flashSize: 'keep',
+        flashMode: 'keep',
+        flashFreq: 'keep',
+        eraseAll: false,
+        compress: true,
+        reportProgress: (_fileIndex, written, total) => setProgress(Math.round((written / total) * 100)),
+      });
+
+      setStatus('Starter controlleren igen...');
+      await loader.after('hard_reset');
+      setStatus('Installation færdig. Fjern USB-kablet og tilslut controllerens normale strøm. Onboarding er nu klar.');
+    } catch (errorValue) {
+      const message = errorValue instanceof Error ? errorValue.message : String(errorValue);
+      setError(message);
+      setStatus('');
+    } finally {
+      if (transport) {
+        await transport.disconnect().catch(() => undefined);
+      }
+      setBusy(false);
+    }
+  };
+
+  return (
+    <IonPage>
+      <IonHeader>
+        <IonToolbar>
+          <IonTitle>USB-installation</IonTitle>
+        </IonToolbar>
+      </IonHeader>
+      <IonContent className="ion-padding">
+        <IonCard>
+          <IonCardContent>
+            <p><strong>{deviceId}</strong></p>
+            <p>
+              Installerer den seneste recovery-firmware og controllerens label-kode i ét forløb.
+              Alle lokale data på controlleren (Wi-Fi og onboarding) slettes.
+            </p>
+            <p>Tilslut controlleren direkte via USB-C, og afbryd den eksterne strøm først.</p>
+            <IonButton expand="block" color="danger" disabled={busy} onClick={() => { void install(); }}>
+              {busy ? 'Installerer...' : 'Start USB-installation'}
+            </IonButton>
+            {progress !== null && <p>Skriver: {progress}%</p>}
+            {status && <p>{status}</p>}
+            {error && <p style={{ color: 'var(--ion-color-danger)' }}>{error}</p>}
+          </IonCardContent>
+        </IonCard>
+      </IonContent>
+    </IonPage>
+  );
+}

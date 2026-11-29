@@ -8,3 +8,4 @@ SQLAlchemy==2.0.36
 alembic==1.14.0
 jsonschema==4.23.0
 cryptography==43.0.3
+esp-idf-nvs-partition-gen==0.1.9

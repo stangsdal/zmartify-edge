@@ -518,6 +518,9 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                     </dl>
                     <div className="controller-actions">
                       <IonButton size="small" fill="outline" onClick={() => history.push(`/app/devices/${encodeURIComponent(selectedDevice.device_id)}/history`)}>History</IonButton>
+                      {canManageFleet && (
+                        <IonButton size="small" fill="outline" onClick={() => history.push(`/app/devices/${encodeURIComponent(selectedDevice.device_id)}/usb-install`)}>USB-installation</IonButton>
+                      )}
                       <IonButton size="small" fill="outline" color="danger" onClick={() => setDeleteTarget(selectedDevice)}>
                         <IonIcon slot="start" icon={trashOutline} /> Delete
                       </IonButton>

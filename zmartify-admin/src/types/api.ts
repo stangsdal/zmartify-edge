@@ -83,6 +83,14 @@ export interface DeviceOtaTrigger {
   topic: string;
 }
 
+export interface FactoryNvsExport {
+  device_id: string;
+  mac: string;
+  size: number;
+  sha256: string;
+  nvs_base64: string;
+}
+
 export interface DeviceOtaStatus {
   device_id: string;
   state: 'not_staged' | 'staged' | 'awaiting_device' | 'deployed';

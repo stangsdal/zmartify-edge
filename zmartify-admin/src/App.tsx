@@ -13,6 +13,7 @@ import { DomainsPage } from './pages/DomainsPage';
 import { SitesPage } from './pages/SitesPage';
 import { ControllersPage } from './pages/ControllersPage';
 import { DeviceHistoryPage } from './pages/DeviceHistoryPage';
+import { ControllerUsbInstallPage } from './pages/ControllerUsbInstallPage';
 import { UsersPage } from './pages/UsersPage';
 import { InvitesPage } from './pages/InvitesPage';
 import { RolesPage } from './pages/RolesPage';
@@ -501,6 +502,11 @@ export function App() {
             exact
             path={`${appBase}/devices/:id/history`}
               render={() => requireAdmin(<DeviceHistoryPage />, `${appBase}/history`)}
+          />
+          <Route
+            exact
+            path={`${appBase}/devices/:id/usb-install`}
+            render={() => requireAdmin(<ControllerUsbInstallPage />, `${appBase}/controllers`)}
           />
           <Route
             exact

@@ -17,6 +17,7 @@ import {
   DeviceOtaStage,
   DeviceOtaTrigger,
   DeviceOtaStatus,
+  FactoryNvsExport,
 } from '../types/api';
 
 export const deviceApi = {
@@ -32,6 +33,9 @@ export const deviceApi = {
 
   exportFactoryLabels: (): Promise<string> =>
     apiClient.get('/api/v2/devices/bootstrap/labels.csv'),
+
+  getFactoryNvs: (deviceId: string): Promise<FactoryNvsExport> =>
+    apiClient.get(`/api/v2/devices/${encodeURIComponent(deviceId)}/bootstrap/factory-nvs`),
 
   getNilanState: (deviceId: string): Promise<NilanHvacState> =>
     apiClient.get(`/api/v2/devices/${encodeURIComponent(deviceId)}/hvac/nilan`),
