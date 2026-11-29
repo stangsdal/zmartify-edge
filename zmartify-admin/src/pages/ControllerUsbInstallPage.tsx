@@ -98,6 +98,12 @@ export function ControllerUsbInstallPage() {
 
       setStatus('Starter controlleren igen...');
       await loader.after('hard_reset');
+      try {
+        await deviceApi.markFactoryLabelInstalled(deviceId, nvs.sha256);
+      } catch (recordError) {
+        const reason = recordError instanceof Error ? recordError.message : String(recordError);
+        throw new Error(`Label-data er skrevet til controlleren, men kunne ikke registreres på serveren: ${reason}`);
+      }
       setStatus('Installation færdig. Fjern USB-kablet og tilslut controllerens normale strøm. Onboarding er nu klar.');
     } catch (errorValue) {
       const message = errorValue instanceof Error ? errorValue.message : String(errorValue);

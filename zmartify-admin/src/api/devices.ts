@@ -19,6 +19,7 @@ import {
   DeviceOtaStatus,
   FactoryNvsExport,
   FactoryLabelExport,
+  FactoryLabelStatus,
 } from '../types/api';
 
 export const deviceApi = {
@@ -40,6 +41,12 @@ export const deviceApi = {
 
   getFactoryLabel: (deviceId: string): Promise<FactoryLabelExport> =>
     apiClient.get(`/api/v2/devices/${encodeURIComponent(deviceId)}/bootstrap/label`),
+
+  getFactoryLabelStatus: (deviceId: string): Promise<FactoryLabelStatus> =>
+    apiClient.get(`/api/v2/devices/${encodeURIComponent(deviceId)}/bootstrap/factory-label-status`),
+
+  markFactoryLabelInstalled: (deviceId: string, nvsSha256: string): Promise<FactoryLabelStatus> =>
+    apiClient.post(`/api/v2/devices/${encodeURIComponent(deviceId)}/bootstrap/factory-label-installed`, { nvs_sha256: nvsSha256 }),
 
   getNilanState: (deviceId: string): Promise<NilanHvacState> =>
     apiClient.get(`/api/v2/devices/${encodeURIComponent(deviceId)}/hvac/nilan`),

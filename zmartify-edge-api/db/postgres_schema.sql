@@ -193,6 +193,13 @@ CREATE TABLE IF NOT EXISTS device_claim_links (
 
 CREATE INDEX IF NOT EXISTS idx_device_claim_links_site ON device_claim_links(site_id, expires_at);
 
+CREATE TABLE IF NOT EXISTS device_factory_labels (
+    device_id TEXT PRIMARY KEY,
+    nvs_sha256 TEXT NOT NULL,
+    installed_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    installed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS system_email_settings (
     id SMALLINT PRIMARY KEY CHECK (id = 1),
     host TEXT NOT NULL,

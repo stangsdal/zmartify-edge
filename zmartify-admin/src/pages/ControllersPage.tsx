@@ -40,7 +40,7 @@ import {
 import { AppHeader } from '../components/AppHeader';
 import { PageSubNav, systemsHubNav } from '../components/PageSubNav';
 import { formatMacInput, formatPairingCodeInput } from '../utils/factoryLabel';
-import { Device, DeviceOtaStatus } from '../types/api';
+import { Device, DeviceOtaStatus, FactoryLabelStatus } from '../types/api';
 import {
   ControllerStatusFilter,
   filterControllers,
@@ -182,6 +182,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [factoryLabel, setFactoryLabel] = useState<{ deviceId: string; dataUrl: string; pairingCode: string } | null>(null);
+  const [labelStatus, setLabelStatus] = useState<FactoryLabelStatus | null>(null);
   const [showRegister, setShowRegister] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Device | null>(null);
   const [showLanReset, setShowLanReset] = useState(false);
@@ -205,6 +206,17 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   };
 
   useEffect(() => { void fetchDevices(); }, [canManageFleet]);
+  useEffect(() => {
+    if (!canManageFleet || !selectedDeviceId) {
+      setLabelStatus(null);
+      return;
+    }
+    let cancelled = false;
+    deviceApi.getFactoryLabelStatus(selectedDeviceId)
+      .then((status) => { if (!cancelled) setLabelStatus(status); })
+      .catch(() => { if (!cancelled) setLabelStatus(null); });
+    return () => { cancelled = true; };
+  }, [canManageFleet, selectedDeviceId]);
   useEffect(() => {
     loadFirmwareCatalog()
       .then(setReleases)
@@ -532,6 +544,12 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                       <div><dt>MQTT</dt><dd>{selectedDevice.mqtt_connected ? 'Connected' : 'Disconnected'}</dd></div>
                       <div><dt>MAC</dt><dd>{selectedDevice.mac || 'Unknown'}</dd></div>
                       <div><dt>Site</dt><dd>{selectedDevice.site_id ?? 'Unassigned'}</dd></div>
+                      {canManageFleet && labelStatus?.device_id === selectedDevice.device_id ? (
+                        <div>
+                          <dt>Label</dt>
+                          <dd>{labelStatus.installed && labelStatus.installed_at ? `Skrevet ${new Date(labelStatus.installed_at).toLocaleString('da-DK')}` : 'Ikke skrevet'}</dd>
+                        </div>
+                      ) : null}
                     </dl>
                     <div className="controller-actions">
                       <IonButton size="small" fill="outline" onClick={() => history.push(`/app/devices/${encodeURIComponent(selectedDevice.device_id)}/history`)}>History</IonButton>

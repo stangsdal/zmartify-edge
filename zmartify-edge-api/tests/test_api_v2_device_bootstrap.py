@@ -118,6 +118,55 @@ def test_factory_label_export_returns_qr_url_matching_labels_csv(monkeypatch, tm
     assert client.get(f"/api/v2/devices/{device_id}/bootstrap/label").status_code == 401
 
 
+def test_factory_label_installed_records_matching_image_and_reports_status(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+
+    from app.registry import create_device
+
+    device_id = "zmartify-hvac-ahc9000-aabbccddeeff"
+    create_device(device_id=device_id, display_name="Pending Controller", mac="AA:BB:CC:DD:EE:FF", firmware_version="0.3.59")
+    nvs_sha256 = client.get(f"/api/v2/devices/{device_id}/bootstrap/factory-nvs", headers=headers).json()["sha256"]
+
+    before = client.get(f"/api/v2/devices/{device_id}/bootstrap/factory-label-status", headers=headers)
+    assert before.status_code == 200
+    assert before.json() == {"device_id": device_id, "installed": False, "installed_at": None}
+
+    marked = client.post(
+        f"/api/v2/devices/{device_id}/bootstrap/factory-label-installed",
+        headers=headers,
+        json={"nvs_sha256": nvs_sha256},
+    )
+    assert marked.status_code == 200
+    assert marked.json()["installed"] is True
+
+    after = client.get(f"/api/v2/devices/{device_id}/bootstrap/factory-label-status", headers=headers).json()
+    assert after["installed"] is True
+    assert after["installed_at"] == marked.json()["installed_at"]
+
+
+def test_factory_label_installed_rejects_image_that_does_not_match_device(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+
+    from app.registry import create_device
+
+    device_id = "zmartify-hvac-ahc9000-aabbccddeeff"
+    create_device(device_id=device_id, display_name="Pending Controller", mac="AA:BB:CC:DD:EE:FF", firmware_version="0.3.59")
+
+    response = client.post(
+        f"/api/v2/devices/{device_id}/bootstrap/factory-label-installed",
+        headers=headers,
+        json={"nvs_sha256": "0" * 64},
+    )
+
+    assert response.status_code == 409
+    status_response = client.get(f"/api/v2/devices/{device_id}/bootstrap/factory-label-status", headers=headers)
+    assert status_response.json()["installed"] is False
+
+
 def test_api_v2_device_bootstrap_stage_requires_site_owner(monkeypatch, tmp_path: Path):
     client = _client(monkeypatch, tmp_path)
     administrator_headers = {"Authorization": "Bearer emergency-token"}

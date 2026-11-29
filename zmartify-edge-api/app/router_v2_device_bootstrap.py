@@ -100,6 +100,10 @@ def _build_factory_nvs_image(pairing_code: str) -> bytes:
     return output.getvalue()[:_FACTORY_NVS_SIZE]
 
 
+class FactoryLabelInstalledIn(BaseModel):
+    nvs_sha256: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
+
+
 def create_device_bootstrap_v2_router() -> APIRouter:
     router = APIRouter(prefix="/api/v2", tags=["api-v2-device-bootstrap"])
 
@@ -242,6 +246,71 @@ def create_device_bootstrap_v2_router() -> APIRouter:
             "mac": mac.upper(),
             "pairing_code": pairing_code,
             "qr_url": _factory_label_url(device_id, pairing_code),
+        }
+
+    @router.post("/devices/{device_id}/bootstrap/factory-label-installed")
+    def mark_factory_label_installed(device_id: str, payload: FactoryLabelInstalledIn, request: Request) -> dict:
+        auth_user: AuthenticatedUser | None = getattr(request.state, "auth_user", None)
+        if auth_user is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="authentication required")
+        try:
+            require_global_admin(auth_user)
+        except AuthError as exc:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+
+        try:
+            device = get_device(device_id)
+        except RegistryNotFoundError as exc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+        mac = str(device.get("mac") or "").strip()
+        if not mac:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="device has no MAC address")
+
+        expected_sha256 = hashlib.sha256(_build_factory_nvs_image(_factory_pairing_code(device_id, mac))).hexdigest()
+        if not hmac.compare_digest(payload.nvs_sha256.lower(), expected_sha256):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="factory label image does not match device")
+
+        installed_at = datetime.now(timezone.utc).isoformat()
+        with get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO device_factory_labels(device_id, nvs_sha256, installed_by_user_id, installed_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(device_id) DO UPDATE SET
+                    nvs_sha256 = excluded.nvs_sha256,
+                    installed_by_user_id = excluded.installed_by_user_id,
+                    installed_at = excluded.installed_at
+                """,
+                (device_id, expected_sha256, auth_user.user_id, installed_at),
+            )
+            conn.commit()
+        audit_action(
+            actor_user_id=auth_user.user_id,
+            action="mark_factory_label_installed",
+            resource_type="device",
+            resource_id=device_id,
+        )
+        return {"device_id": device_id, "installed": True, "installed_at": installed_at}
+
+    @router.get("/devices/{device_id}/bootstrap/factory-label-status")
+    def get_factory_label_status(device_id: str, request: Request) -> dict:
+        auth_user: AuthenticatedUser | None = getattr(request.state, "auth_user", None)
+        if auth_user is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="authentication required")
+        try:
+            require_global_admin(auth_user)
+        except AuthError as exc:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+
+        with get_connection() as conn:
+            row = conn.execute(
+                "SELECT installed_at FROM device_factory_labels WHERE device_id = ?",
+                (device_id,),
+            ).fetchone()
+        return {
+            "device_id": device_id,
+            "installed": row is not None,
+            "installed_at": row["installed_at"] if row is not None else None,
         }
 
     @router.post("/devices/bootstrap/stage", status_code=status.HTTP_201_CREATED)

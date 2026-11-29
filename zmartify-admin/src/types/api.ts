@@ -98,6 +98,12 @@ export interface FactoryLabelExport {
   qr_url: string;
 }
 
+export interface FactoryLabelStatus {
+  device_id: string;
+  installed: boolean;
+  installed_at: string | null;
+}
+
 export interface DeviceOtaStatus {
   device_id: string;
   state: 'not_staged' | 'staged' | 'awaiting_device' | 'deployed';
