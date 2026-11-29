@@ -105,7 +105,17 @@ Start en ny onboarding i Zmartify med korrekt MAC/enheds-ID og installation. En 
 
 ### Controlleren skal flyttes til et andet Wi-Fi
 
-Brug **AHC9000 USB Recovery**:
+Hvis controlleren er på LAN, kan Wi-Fi og onboarding nulstilles fra appen uden USB:
+
+1. Åbn **Controllere → Tilføj controller** i iPhone-appen. Under **LAN recovery** vælges **Nulstil controller**.
+2. Indtast controllerens IP-adresse (fx `192.168.1.32`) og fabrikskoden fra labelen (`XXXX-XXXX-XXXX-XXXX`).
+3. Controlleren genstarter og åbner Bluetooth-onboarding i ca. 10 minutter. Følg derefter trin 3 for at vælge det nye Wi-Fi.
+
+Nulstilling fra LAN kræver fabrikskoden og er kun tilgængelig fra iPhone-appen på samme netværk.
+
+Hvis controlleren mister Wi-Fi i 5 minutter, åbner den selv Bluetooth-onboarding og prøver Wi-Fi igen med jævne mellemrum. Det kræver ingen handling.
+
+Hvis LAN ikke er tilgængeligt, eller fabrikskoden er væk, brug **AHC9000 USB Recovery**:
 
 1. Åbn firmwarebiblioteket på `https://app.zmartify.dk/app/firmware/index.html` i Chrome eller Edge på en computer, og vælg Zmartify AHC9000.
 2. Afbryd controllerens eksterne strøm. USB og terminalforsyning må ikke være tilsluttet samtidigt.

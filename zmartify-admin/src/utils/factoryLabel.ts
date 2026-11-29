@@ -26,6 +26,16 @@ export function parseControllerIdentity(value: string): { deviceId: string; mac:
   };
 }
 
+export function formatPairingCodeInput(value: string): string {
+  const raw = value.toUpperCase().replace(/[^A-Z2-7]/g, '').slice(0, 16);
+  return raw.match(/.{1,4}/g)?.join('-') || '';
+}
+
+export function formatMacInput(value: string): string {
+  const raw = value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 12);
+  return raw.match(/.{1,2}/g)?.join(':') || '';
+}
+
 export function parseFactoryLabel(value: string): { deviceId: string; pairingCode: string } | null {
   try {
     const url = new URL(value, 'https://app.zmartify.dk');

@@ -18,7 +18,7 @@ import { AppHeader } from '../components/AppHeader';
 import { deviceApi } from '../api/devices';
 import { activeClaimToken, onboardingFlow } from '../utils/onboardingFlow';
 import { parseApiError } from '../utils/apiError';
-import { inferControllerProductType, parseControllerIdentity, parseFactoryLabel } from '../utils/factoryLabel';
+import { formatPairingCodeInput, inferControllerProductType, parseControllerIdentity, parseFactoryLabel } from '../utils/factoryLabel';
 import { useAccess } from '../auth/AccessContext';
 
 function generateClaimToken(): string {
@@ -253,7 +253,7 @@ export function OnboardingDiscoverPage() {
                 maxlength={19}
                 value={nativePlatform ? pairingCode : claimToken}
                 onIonChange={(e) => nativePlatform
-                  ? setPairingCode((e.detail.value || '').toUpperCase().replace(/[^A-Z2-7-]/g, '').slice(0, 19))
+                  ? setPairingCode(formatPairingCodeInput(e.detail.value || ''))
                   : undefined}
                 readonly={!nativePlatform}
               />

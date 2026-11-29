@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import {
   IonAlert,
   IonButton,
+  IonButtons,
   IonContent,
+  IonHeader,
   IonIcon,
   IonInput,
   IonItem,
   IonLabel,
   IonLoading,
+  IonModal,
   IonPage,
   IonSearchbar,
   IonSegment,
@@ -15,6 +19,8 @@ import {
   IonSelect,
   IonSelectOption,
   IonSpinner,
+  IonTitle,
+  IonToolbar,
 } from '@ionic/react';
 import {
   addOutline,
@@ -32,6 +38,7 @@ import {
 } from '../api/firmwareCatalog';
 import { AppHeader } from '../components/AppHeader';
 import { PageSubNav, systemsHubNav } from '../components/PageSubNav';
+import { formatMacInput, formatPairingCodeInput } from '../utils/factoryLabel';
 import { Device, DeviceOtaStatus } from '../types/api';
 import {
   ControllerStatusFilter,
@@ -171,9 +178,13 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   const [loading, setLoading] = useState(canManageFleet);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Device | null>(null);
+  const [showLanReset, setShowLanReset] = useState(false);
+  const [lanIp, setLanIp] = useState('');
+  const [lanCode, setLanCode] = useState('');
   const [newDeviceId, setNewDeviceId] = useState('');
   const [newDisplayName, setNewDisplayName] = useState('');
   const [newMac, setNewMac] = useState('');
@@ -304,6 +315,38 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
     }
   };
 
+  const resetControllerOnLan = async (ipAddress: string, factoryCode: string) => {
+    const ip = ipAddress.trim();
+    if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)) {
+      setError('Enter the controller IP address, e.g. 192.168.1.32.');
+      return;
+    }
+    try {
+      setBusy(true);
+      setError('');
+      const response = await CapacitorHttp.request({
+        url: `http://${ip}/onboarding/reset`,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        data: { factory_code: factoryCode.trim() },
+        connectTimeout: 10000,
+        readTimeout: 10000,
+      });
+      if (response.status === 403) {
+        throw new Error('The controller rejected the factory code. Check the code on the label.');
+      }
+      if (response.status !== 200) {
+        throw new Error(`Reset failed (HTTP ${response.status}).`);
+      }
+      setNotice('Controller is resetting. It restarts and opens Bluetooth setup for about 10 minutes.');
+      setError('');
+    } catch (errorValue) {
+      setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const deleteDevice = async () => {
     if (!deleteTarget) return;
     try {
@@ -325,6 +368,28 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
       <IonContent className="ion-padding">
         {canManageFleet ? <PageSubNav items={systemsHubNav} /> : null}
         <IonLoading isOpen={busy} message="Processing..." />
+        <IonModal isOpen={showLanReset} onDidDismiss={() => setShowLanReset(false)}>
+          <IonHeader>
+            <IonToolbar>
+              <IonTitle>Reset controller on LAN</IonTitle>
+              <IonButtons slot="end"><IonButton onClick={() => setShowLanReset(false)}>Close</IonButton></IonButtons>
+            </IonToolbar>
+          </IonHeader>
+          <IonContent className="ion-padding">
+            <p className="controller-muted">Clears Wi-Fi and onboarding so the controller opens Bluetooth setup. Enter the controller IP and the factory code from its label.</p>
+            <IonItem>
+              <IonLabel position="stacked">IP address</IonLabel>
+              <IonInput value={lanIp} placeholder="192.168.1.32" onIonInput={(event) => setLanIp(event.detail.value || '')} />
+            </IonItem>
+            <IonItem>
+              <IonLabel position="stacked">Factory code</IonLabel>
+              <IonInput value={lanCode} placeholder="XXXX-XXXX-XXXX-XXXX" onIonInput={(event) => setLanCode(formatPairingCodeInput(event.detail.value || ''))} />
+            </IonItem>
+            <IonButton expand="block" color="danger" className="ion-margin-top" onClick={() => { setShowLanReset(false); void resetControllerOnLan(lanIp, lanCode); }}>
+              Reset controller
+            </IonButton>
+          </IonContent>
+        </IonModal>
         <IonAlert
           isOpen={deleteTarget !== null}
           onDidDismiss={() => setDeleteTarget(null)}
@@ -465,6 +530,8 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
           ) : null}
 
           {view === 'setup' ? (
+            <>
+              {notice ? <p className="controller-message controller-message--success">{notice}</p> : null}
             <div className="controller-setup-grid">
               <section className="controller-setup-primary">
                 <p className="controller-eyebrow">Network onboarding</p>
@@ -484,6 +551,14 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                   </IonButton>
                 ))}
               </section>
+              {Capacitor.isNativePlatform() ? (
+                <section className="controller-setup-secondary">
+                  <p className="controller-eyebrow">LAN recovery</p>
+                  <h2>Reset controller for a new Wi-Fi or house</h2>
+                  <p className="controller-muted">Requires the controller on the same network. Clears Wi-Fi and onboarding, then the controller accepts Bluetooth setup.</p>
+                  <IonButton fill="outline" color="danger" onClick={() => setShowLanReset(true)}>Reset controller</IonButton>
+                </section>
+              ) : null}
               {canManageFleet ? (
                 <section className="controller-register">
                   <div className="controller-detail__section-heading">
@@ -494,13 +569,14 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                     <div className="controller-register__fields">
                       <IonItem><IonLabel position="stacked">Controller ID</IonLabel><IonInput value={newDeviceId} onIonInput={(event) => setNewDeviceId(event.detail.value || '')} /></IonItem>
                       <IonItem><IonLabel position="stacked">Display name</IonLabel><IonInput value={newDisplayName} onIonInput={(event) => setNewDisplayName(event.detail.value || '')} /></IonItem>
-                      <IonItem><IonLabel position="stacked">MAC address</IonLabel><IonInput value={newMac} onIonInput={(event) => setNewMac(event.detail.value || '')} /></IonItem>
+                      <IonItem><IonLabel position="stacked">MAC address</IonLabel><IonInput value={newMac} placeholder="28:84:85:55:05:E8" onIonInput={(event) => setNewMac(formatMacInput(event.detail.value || ''))} /></IonItem>
                       <IonButton onClick={() => { void registerDevice(); }}>Register controller</IonButton>
                     </div>
                   ) : null}
                 </section>
               ) : null}
             </div>
+            </>
           ) : null}
         </div>
       </IonContent>
