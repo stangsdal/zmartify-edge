@@ -62,6 +62,13 @@ type BulkDeployResult = {
 
 const pageSize = 25;
 
+// Unknown means no state has been reported yet, which is not the same as offline.
+function controllerStatusLabel(online: boolean | null | undefined): string {
+  if (online === true) return 'Online';
+  if (online === false) return 'Offline';
+  return 'Unknown';
+}
+
 function normalized(value?: string): string {
   return (value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -242,6 +249,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   const allVisibleSelected = visibleDevices.length > 0
     && visibleDevices.every((device) => selectedDeviceIds.includes(device.device_id));
   const onlineCount = devices.filter((device) => device.online === true).length;
+  const offlineCount = devices.filter((device) => device.online === false).length;
   const latestUsbReleases = releases.filter((release) => release.version === release.latest);
 
   const resetPage = () => setPage(1);
@@ -441,7 +449,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
               <section className="controller-summary">
                 <div><span>Controllers</span><strong>{devices.length}</strong></div>
                 <div><span>Online</span><strong>{onlineCount}</strong></div>
-                <div><span>Offline</span><strong>{devices.length - onlineCount}</strong></div>
+                <div><span>Offline</span><strong>{offlineCount}</strong></div>
                 <div><span>Filtered</span><strong>{filtered.length}</strong></div>
               </section>
 
@@ -505,7 +513,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                           <tr key={device.device_id} className={selectedDeviceId === device.device_id ? 'is-selected' : ''} onClick={() => setSelectedDeviceId(device.device_id)}>
                             <td className="controller-select-cell"><input type="checkbox" checked={selectedDeviceIds.includes(device.device_id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelectedDevice(device.device_id)} aria-label={`Select ${device.display_name}`} /></td>
                             <td><strong>{device.display_name}</strong><span>{device.device_id}</span></td>
-                            <td><span className={`controller-status ${device.online ? 'is-online' : 'is-offline'}`}>{device.online ? 'Online' : 'Offline'}</span></td>
+                            <td><span className={`controller-status ${device.online ? 'is-online' : 'is-offline'}`}>{controllerStatusLabel(device.online)}</span></td>
                             <td>{device.device_type || 'Unknown'}</td>
                             <td>{device.site_id == null ? 'Unassigned' : (
                               <span className="controller-site" tabIndex={0}>
@@ -540,7 +548,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                       <button type="button" className="controller-detail__close" onClick={() => setSelectedDeviceId('')} aria-label="Close controller details">×</button>
                     </div>
                     <dl className="controller-facts">
-                      <div><dt>Status</dt><dd>{selectedDevice.online ? 'Online' : 'Offline'}</dd></div>
+                      <div><dt>Status</dt><dd>{controllerStatusLabel(selectedDevice.online)}</dd></div>
                       <div><dt>MQTT</dt><dd>{selectedDevice.mqtt_connected ? 'Connected' : 'Disconnected'}</dd></div>
                       <div><dt>MAC</dt><dd>{selectedDevice.mac || 'Unknown'}</dd></div>
                       <div><dt>Site</dt><dd>{selectedDevice.site_id ?? 'Unassigned'}</dd></div>
