@@ -1570,6 +1570,17 @@ ion-card {
   gap: 7px;
 }
 
+.controller-label-qr {
+  margin-top: 12px;
+}
+
+.controller-label-qr img {
+  display: block;
+  background: #fff;
+  padding: 8px;
+  border-radius: 8px;
+}
+
 .controller-detail__section {
   margin-top: 16px;
   padding-top: 16px;

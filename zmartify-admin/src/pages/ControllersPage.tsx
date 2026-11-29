@@ -31,6 +31,7 @@ import {
   trashOutline,
 } from 'ionicons/icons';
 import { useHistory } from 'react-router-dom';
+import QRCode from 'qrcode';
 import { deviceApi } from '../api/devices';
 import {
   FirmwareCatalogRelease,
@@ -180,6 +181,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [factoryLabel, setFactoryLabel] = useState<{ deviceId: string; dataUrl: string; pairingCode: string } | null>(null);
   const [showRegister, setShowRegister] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Device | null>(null);
   const [showLanReset, setShowLanReset] = useState(false);
@@ -274,6 +276,21 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
     }));
     setBulkResults(results);
     setBulkBusy(false);
+  };
+
+  const showFactoryLabel = async (deviceId: string) => {
+    try {
+      setBusy(true);
+      setError('');
+      const label = await deviceApi.getFactoryLabel(deviceId);
+      const dataUrl = await QRCode.toDataURL(label.qr_url, { width: 240, margin: 1 });
+      setFactoryLabel({ deviceId, dataUrl, pairingCode: label.pairing_code });
+    } catch (errorValue) {
+      setFactoryLabel(null);
+      setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const downloadFactoryLabels = async () => {
@@ -519,12 +536,21 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                     <div className="controller-actions">
                       <IonButton size="small" fill="outline" onClick={() => history.push(`/app/devices/${encodeURIComponent(selectedDevice.device_id)}/history`)}>History</IonButton>
                       {canManageFleet && (
+                        <IonButton size="small" fill="outline" disabled={busy} onClick={() => void showFactoryLabel(selectedDevice.device_id)}>Vis QR-kode</IonButton>
+                      )}
+                      {canManageFleet && (
                         <IonButton size="small" fill="outline" onClick={() => history.push(`/app/devices/${encodeURIComponent(selectedDevice.device_id)}/usb-install`)}>USB-installation</IonButton>
                       )}
                       <IonButton size="small" fill="outline" color="danger" onClick={() => setDeleteTarget(selectedDevice)}>
                         <IonIcon slot="start" icon={trashOutline} /> Delete
                       </IonButton>
                     </div>
+                    {canManageFleet && factoryLabel?.deviceId === selectedDevice.device_id ? (
+                      <div className="controller-label-qr">
+                        <img src={factoryLabel.dataUrl} alt={`QR-kode for ${selectedDevice.device_id}`} width={240} height={240} />
+                        <p>Label-kode: <strong>{factoryLabel.pairingCode}</strong></p>
+                      </div>
+                    ) : null}
                     <ControllerFirmwarePanel device={selectedDevice} releases={releases} />
                   </aside>
                 ) : null}

@@ -91,6 +91,13 @@ export interface FactoryNvsExport {
   nvs_base64: string;
 }
 
+export interface FactoryLabelExport {
+  device_id: string;
+  mac: string;
+  pairing_code: string;
+  qr_url: string;
+}
+
 export interface DeviceOtaStatus {
   device_id: string;
   state: 'not_staged' | 'staged' | 'awaiting_device' | 'deployed';

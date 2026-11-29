@@ -78,6 +78,10 @@ def _factory_pairing_code(device_id: str, mac: str) -> str:
     return "-".join(encoded[index:index + 4] for index in range(0, 16, 4))
 
 
+def _factory_label_url(device_id: str, pairing_code: str) -> str:
+    return f"https://app.zmartify.dk/app/onboarding/ble?{urlencode({'device_id': device_id, 'pairing_code': pairing_code})}"
+
+
 def _safe_csv_cell(value: str) -> str:
     return f"'{value}" if value.startswith(("=", "+", "-", "@")) else value
 
@@ -155,7 +159,7 @@ def create_device_bootstrap_v2_router() -> APIRouter:
             device_id = str(row["device_id"])
             mac = str(row["mac"]).upper()
             pairing_code = _factory_pairing_code(device_id, mac)
-            qr_url = f"https://app.zmartify.dk/app/onboarding/ble?{urlencode({'device_id': device_id, 'pairing_code': pairing_code})}"
+            qr_url = _factory_label_url(device_id, pairing_code)
             writer.writerow({
                 "device_id": _safe_csv_cell(device_id),
                 "mac": _safe_csv_cell(mac),
@@ -206,6 +210,38 @@ def create_device_bootstrap_v2_router() -> APIRouter:
             "size": len(image),
             "sha256": hashlib.sha256(image).hexdigest(),
             "nvs_base64": base64.b64encode(image).decode("ascii"),
+        }
+
+    @router.get("/devices/{device_id}/bootstrap/label")
+    def export_factory_label(device_id: str, request: Request) -> dict:
+        auth_user: AuthenticatedUser | None = getattr(request.state, "auth_user", None)
+        if auth_user is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="authentication required")
+        try:
+            require_global_admin(auth_user)
+        except AuthError as exc:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+
+        try:
+            device = get_device(device_id)
+        except RegistryNotFoundError as exc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+        mac = str(device.get("mac") or "").strip()
+        if not mac:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="device has no MAC address")
+
+        pairing_code = _factory_pairing_code(device_id, mac)
+        audit_action(
+            actor_user_id=auth_user.user_id,
+            action="export_factory_device_label",
+            resource_type="device",
+            resource_id=device_id,
+        )
+        return {
+            "device_id": device_id,
+            "mac": mac.upper(),
+            "pairing_code": pairing_code,
+            "qr_url": _factory_label_url(device_id, pairing_code),
         }
 
     @router.post("/devices/bootstrap/stage", status_code=status.HTTP_201_CREATED)

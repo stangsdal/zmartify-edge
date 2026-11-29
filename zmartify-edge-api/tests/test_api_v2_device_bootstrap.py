@@ -97,6 +97,27 @@ def test_factory_nvs_export_returns_partition_image_for_device(monkeypatch, tmp_
     assert missing.status_code == 404
 
 
+def test_factory_label_export_returns_qr_url_matching_labels_csv(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+
+    from app.registry import create_device
+    from app.router_v2_device_bootstrap import _factory_pairing_code
+
+    device_id = "zmartify-hvac-ahc9000-aabbccddeeff"
+    create_device(device_id=device_id, display_name="Pending Controller", mac="AA:BB:CC:DD:EE:FF", firmware_version="0.3.57")
+
+    response = client.get(f"/api/v2/devices/{device_id}/bootstrap/label", headers=headers)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["pairing_code"] == _factory_pairing_code(device_id, "AA:BB:CC:DD:EE:FF")
+    assert body["qr_url"].endswith(f"device_id={device_id}&pairing_code={body['pairing_code']}")
+    assert body["qr_url"].startswith("https://app.zmartify.dk/app/onboarding/ble?")
+    assert client.get(f"/api/v2/devices/{device_id}/bootstrap/label").status_code == 401
+
+
 def test_api_v2_device_bootstrap_stage_requires_site_owner(monkeypatch, tmp_path: Path):
     client = _client(monkeypatch, tmp_path)
     administrator_headers = {"Authorization": "Bearer emergency-token"}
