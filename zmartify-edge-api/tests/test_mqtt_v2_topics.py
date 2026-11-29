@@ -39,6 +39,15 @@ def test_parse_nilan_hvac_state_topic():
     )
 
 
+def test_identity_topic_is_subscribed_and_parsed(monkeypatch):
+    from app.mqtt_v2_topics import parse_v2_device_event_topic
+
+    monkeypatch.setenv("ZMART_EDGE_MQTT_TOPIC_STYLE", "v2")
+
+    assert "zmartify/v2/devices/dev-1/identity" in outcome_subscription_topics("dev-1")
+    assert parse_v2_device_event_topic("zmartify/v2/devices/dev-1/identity") == ("dev-1", "identity")
+
+
 def test_zone_control_topics_use_v2_commands():
     assert command_topic_for_zone_control("dev-1", 2, "mode") == "zmartify/v2/devices/dev-1/commands/hvac/zones/2/mode"
     assert command_topic_for_zone_control("dev-1", 2, "configuration") == "zmartify/v2/devices/dev-1/commands/hvac/zones/2/configuration"

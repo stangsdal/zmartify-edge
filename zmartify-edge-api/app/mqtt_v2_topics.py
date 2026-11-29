@@ -82,19 +82,20 @@ def outcome_subscription_topics(device_id: str) -> list[str]:
     v2_irrigation = f"{_v2_base()}/devices/{safe_device}/events/irrigation/outcome"
     v2_state = f"{_v2_base()}/devices/{safe_device}/state/reported"
     v2_hvac_state = f"{_v2_base()}/devices/{safe_device}/state/hvac"
+    v2_identity = f"{_v2_base()}/devices/{safe_device}/identity"
 
     style = _topic_style()
     if style == "v2":
-        return [v2, v2_irrigation, v2_state, v2_hvac_state]
+        return [v2, v2_irrigation, v2_state, v2_hvac_state, v2_identity]
     if style == "dual":
-        return [legacy, v2, v2_irrigation, v2_state, v2_hvac_state]
+        return [legacy, v2, v2_irrigation, v2_state, v2_hvac_state, v2_identity]
     return [legacy]
 
 
 def parse_v2_device_event_topic(topic: str) -> tuple[str, str] | None:
     """Classify a v2 device topic into (device_id, kind).
 
-    kind is one of: "irrigation_outcome", "reported_state".
+    kind is one of: "irrigation_outcome", "reported_state", "identity".
     """
     parts = str(topic or "").split("/")
     try:
@@ -111,6 +112,8 @@ def parse_v2_device_event_topic(topic: str) -> tuple[str, str] | None:
         return device_id, "reported_state"
     if remainder == "state/hvac":
         return device_id, "reported_state"
+    if remainder == "identity":
+        return device_id, "identity"
     return None
 
 

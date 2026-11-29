@@ -31,6 +31,7 @@ class SetpointOutcomeMqttListener:
         publish_setpoint_zone_update_fn: Callable[[str, int], None] | None = None,
         publish_reported_zone_state_update_fn: Callable[[str, dict], None] | None = None,
         publish_nilan_state_update_fn: Callable[[str, dict], None] | None = None,
+        update_firmware_version_fn: Callable[[str, str], None] | None = None,
     ) -> None:
         self._list_devices = list_devices_fn
         self._get_device_mqtt_credentials = get_device_mqtt_credentials_fn
@@ -40,6 +41,8 @@ class SetpointOutcomeMqttListener:
         self._publish_setpoint_zone_update = publish_setpoint_zone_update_fn
         self._publish_reported_zone_state_update = publish_reported_zone_state_update_fn
         self._publish_nilan_state_update = publish_nilan_state_update_fn
+        self._update_firmware_version = update_firmware_version_fn
+        self._identity_firmware_versions: dict[str, str] = {}
         self._mqtt = mqtt_client_module
         self._clients: dict[str, Any] = {}
         self._threads: dict[str, threading.Thread] = {}
@@ -210,6 +213,8 @@ class SetpointOutcomeMqttListener:
                         self._ingest_reported_state_async(device_id, data)
                     else:
                         self._queue_reported_state(device_id, data)
+                elif kind == "identity":
+                    self._handle_identity(device_id, data)
                 logger.info("Ingested MQTT v2 %s for %s from %s", kind, device_id, topic)
             except ContractValidationError:
                 logger.warning("Rejected MQTT v2 %s for %s due to contract validation", kind, device_id)
@@ -228,6 +233,18 @@ class SetpointOutcomeMqttListener:
             return
         if topic.endswith("/setpoint-outcome"):
             self._handle_v2_setpoint_outcome(device_id, zone_id, payload_text)
+
+    def _handle_identity(self, device_id: str, data: dict[str, Any]) -> None:
+        firmware_version = data.get("firmware_version")
+        if not isinstance(firmware_version, str) or not firmware_version.strip():
+            return
+        firmware_version = firmware_version.strip()
+        if self._update_firmware_version is None:
+            return
+        if self._identity_firmware_versions.get(device_id) == firmware_version:
+            return
+        self._update_firmware_version(device_id, firmware_version)
+        self._identity_firmware_versions[device_id] = firmware_version
 
     def _queue_reported_state(self, device_id: str, data: dict[str, Any]) -> None:
         with self._reported_state_lock:
@@ -406,7 +423,7 @@ def create_setpoint_outcome_listener() -> SetpointOutcomeMqttListener:
 
     from app.domain_model import ingest_setpoint_command_outcome
     from app.mqtt_v2_ingest import ingest_mqtt_v2_irrigation_outcome, ingest_mqtt_v2_reported_state
-    from app.registry import get_device_mqtt_credentials, list_devices
+    from app.registry import get_device_mqtt_credentials, list_devices, update_device_firmware_version
 
     return SetpointOutcomeMqttListener(
         list_devices_fn=list_devices,
@@ -419,4 +436,5 @@ def create_setpoint_outcome_listener() -> SetpointOutcomeMqttListener:
             publish_zone_state_update_hook=publish_zone_state_update_hook,
             publish_nilan_state_update_hook=publish_nilan_state_update_hook,
         ),
+        update_firmware_version_fn=update_device_firmware_version,
     )

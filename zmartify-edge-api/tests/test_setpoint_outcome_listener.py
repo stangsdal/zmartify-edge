@@ -221,6 +221,26 @@ def test_reported_state_workers_do_not_starve_a_third_device():
     assert observed_irrigation
 
 
+def test_identity_message_updates_firmware_version_only_on_change():
+    versions = []
+    listener = SetpointOutcomeMqttListener(
+        list_devices_fn=lambda: [],
+        get_device_mqtt_credentials_fn=lambda _device_id: {},
+        ingest_setpoint_command_outcome_fn=lambda *args, **kwargs: None,
+        mqtt_client_module=None,
+        update_firmware_version_fn=lambda device_id, version: versions.append((device_id, version)),
+    )
+    identity = _Msg(
+        "zmartify/v2/devices/dev-1/identity",
+        b'{"schema_version":"2.0","device_id":"dev-1","firmware_version":"0.3.58"}',
+    )
+
+    listener._on_message(None, None, identity)
+    listener._on_message(None, None, identity)
+
+    assert versions == [("dev-1", "0.3.58")]
+
+
 def test_on_message_logs_v2_reported_state_ingest(caplog):
     listener = SetpointOutcomeMqttListener(
         list_devices_fn=lambda: [],
