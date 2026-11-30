@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "0.3.62",
+      "published_at": "2026-11-30T15:38:34.075Z",
+      "ota": {
+        "path": "zmartify-hvac-ahc9000-0.3.62.bin",
+        "filename": "zmartify-hvac-ahc9000-0.3.62.bin",
+        "sha256": "7d158f4488db95d7bd7976ab6e45643ad60dffab0a4d73a2ca83340c084c7505"
+      },
+      "recovery": {
+        "path": "zmartify-hvac-ahc9000-0.3.62.factory.bin",
+        "sha256": "c68692983b2f5bc7ea829aa72ad4a30c57fb89a4f90d695fd568cf85e30ea360"
+      }
+    },
+    {
       "version": "0.3.61",
       "published_at": "2026-11-30T12:20:04.506Z",
       "ota": {
