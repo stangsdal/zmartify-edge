@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { IonButton, IonCard, IonCardContent, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/react';
+import { useHistory, useParams } from 'react-router-dom';
+import { IonButton, IonContent, IonPage } from '@ionic/react';
 import { ESPLoader, Transport } from 'esptool-js';
+import { AppHeader } from '../components/AppHeader';
 import { deviceApi } from '../api/devices';
 import type { FactoryNvsExport } from '../types/api';
 import {
@@ -47,6 +48,7 @@ async function verifyFactoryNvs(nvs: FactoryNvsExport): Promise<string> {
 
 export function ControllerUsbInstallPage() {
   const { id } = useParams<{ id: string }>();
+  const history = useHistory();
   const deviceId = decodeURIComponent(id);
   const isNewController = deviceId === 'new';
   const [busy, setBusy] = useState(false);
@@ -63,13 +65,13 @@ export function ControllerUsbInstallPage() {
       if (!('serial' in navigator)) {
         throw new Error('Browseren understøtter ikke USB-installation. Brug Chrome eller Edge på en computer.');
       }
+      // Must run directly from the click, before any await, so the browser port picker opens.
+      const port = await navigator.serial.requestPort();
       setStatus(isNewController ? 'Henter recovery-firmware...' : 'Henter label-data og recovery-firmware...');
       const existingNvs = isNewController ? null : await deviceApi.getFactoryNvs(deviceId);
       const existingNvsData = existingNvs ? await verifyFactoryNvs(existingNvs) : null;
       const recovery = await loadRecoveryImage();
 
-      setStatus('Vælg controllerens USB-port...');
-      const port = await navigator.serial.requestPort();
       transport = new Transport(port);
       const loader = new ESPLoader({ transport, baudrate: FLASH_BAUDRATE, romBaudrate: ROM_BAUDRATE });
       setStatus('Forbinder til controlleren...');
@@ -133,30 +135,33 @@ export function ControllerUsbInstallPage() {
 
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar>
-          <IonTitle>USB-installation</IonTitle>
-        </IonToolbar>
-      </IonHeader>
+      <AppHeader
+        title={isNewController ? 'Add controller' : 'USB installation'}
+        subtitle={isNewController ? 'Register a new controller and install its label code over USB' : deviceId}
+      />
       <IonContent className="ion-padding">
-        <IonCard>
-          <IonCardContent>
-            <p><strong>{isNewController ? 'Ny controller' : deviceId}</strong></p>
-            <p>
+        <div className="controllers-workspace">
+          <section className="controller-setup-primary">
+            <p className="controller-eyebrow">{isNewController ? 'Ny controller' : 'Recovery'}</p>
+            <h2>{isNewController ? 'Install a new controller' : deviceId}</h2>
+            <p className="controller-muted">
               {isNewController
                 ? 'Læser controllerens MAC-adresse, registrerer den og installerer recovery-firmware med label-kode i ét forløb.'
                 : 'Installerer den seneste recovery-firmware og controllerens label-kode i ét forløb.'}
-              Alle lokale data på controlleren (Wi-Fi og onboarding) slettes.
+              {' '}Alle lokale data på controlleren (Wi-Fi og onboarding) slettes.
             </p>
-            <p>Tilslut controlleren direkte via USB-C, og afbryd den eksterne strøm først.</p>
-            <IonButton expand="block" color="danger" disabled={busy} onClick={() => { void install(); }}>
+            <p className="controller-muted">Tilslut controlleren direkte via USB-C, og afbryd den eksterne strøm først.</p>
+            <IonButton color="danger" disabled={busy} onClick={() => { void install(); }}>
               {busy ? 'Installerer...' : 'Start USB-installation'}
             </IonButton>
-            {progress !== null && <p>Skriver: {progress}%</p>}
-            {status && <p>{status}</p>}
-            {error && <p style={{ color: 'var(--ion-color-danger)' }}>{error}</p>}
-          </IonCardContent>
-        </IonCard>
+            {progress !== null && <p className="controller-muted">Skriver: {progress}%</p>}
+            {status && <p className="controller-message controller-message--success">{status}</p>}
+            {error && <p className="controller-message controller-message--error">{error}</p>}
+            <IonButton className="ion-margin-top" fill="outline" disabled={busy} onClick={() => history.push('/app/controllers')}>
+              Færdig – tilbage til controllere
+            </IonButton>
+          </section>
+        </div>
       </IonContent>
     </IonPage>
   );
