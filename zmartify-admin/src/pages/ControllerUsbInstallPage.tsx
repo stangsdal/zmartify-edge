@@ -151,15 +151,17 @@ export function ControllerUsbInstallPage() {
               {' '}Alle lokale data på controlleren (Wi-Fi og onboarding) slettes.
             </p>
             <p className="controller-muted">Tilslut controlleren direkte via USB-C, og afbryd den eksterne strøm først.</p>
-            <IonButton color="danger" disabled={busy} onClick={() => { void install(); }}>
-              {busy ? 'Installerer...' : 'Start USB-installation'}
-            </IonButton>
+            <div className="controller-actions">
+              <IonButton color="danger" disabled={busy} onClick={() => { void install(); }}>
+                {busy ? 'Installerer...' : 'Start USB-installation'}
+              </IonButton>
+              <IonButton fill="outline" disabled={busy} onClick={() => history.push('/app/more/controllers')}>
+                Færdig – tilbage til controllere
+              </IonButton>
+            </div>
             {progress !== null && <p className="controller-muted">Skriver: {progress}%</p>}
             {status && <p className="controller-message controller-message--success">{status}</p>}
             {error && <p className="controller-message controller-message--error">{error}</p>}
-            <IonButton className="ion-margin-top" fill="outline" disabled={busy} onClick={() => history.push('/app/more/controllers')}>
-              Færdig – tilbage til controllere
-            </IonButton>
           </section>
         </div>
       </IonContent>
