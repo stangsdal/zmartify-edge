@@ -88,6 +88,11 @@ ion-item {
   --color: var(--ion-text-color);
 }
 
+ion-alert {
+  --background: var(--app-surface);
+  --color: var(--ion-text-color);
+}
+
 ion-input,
 ion-select,
 ion-textarea {
