@@ -245,6 +245,75 @@ def test_api_v2_device_bootstrap_stage_requires_site_owner(monkeypatch, tmp_path
             "product_type": "hvac",
         },
     )
+def test_site_owner_can_stage_unassigned_existing_controller_but_not_one_owned_elsewhere(monkeypatch, tmp_path: Path):
+    client = _client(monkeypatch, tmp_path)
+    administrator_headers = {"Authorization": "Bearer emergency-token"}
+
+    domain = client.post("/domains", headers=administrator_headers, json={"slug": "onboard-domain", "name": "Onboard Domain"})
+    assert domain.status_code == 201
+    site = client.post(f"/domains/{domain.json()['id']}/sites", headers=administrator_headers, json={"slug": "onboard-site", "name": "Onboard Site"})
+    other_site = client.post(f"/domains/{domain.json()['id']}/sites", headers=administrator_headers, json={"slug": "other-site", "name": "Other Site"})
+    assert site.status_code == 201
+    assert other_site.status_code == 201
+
+    from app.auth import hash_password
+    from app.db import get_connection
+    from app.registry import assign_device_site, create_device
+
+    with get_connection() as conn:
+        user_id = conn.execute(
+            "INSERT INTO users(uuid, username, display_name, password_hash, enabled) VALUES (?, ?, ?, ?, 1)",
+            (str(uuid.uuid4()), "onboard-owner", "Onboard Owner", hash_password("VeryStrongPass123!")),
+        ).lastrowid
+        membership_id = conn.execute(
+            "INSERT INTO site_memberships(uuid, user_id, site_id, role) VALUES (?, ?, ?, 'owner')",
+            (str(uuid.uuid4()), user_id, site.json()["id"]),
+        ).lastrowid
+        conn.execute(
+            "INSERT INTO site_membership_product_access(membership_id, product_type) VALUES (?, 'hvac')",
+            (membership_id,),
+        )
+        conn.commit()
+
+    login = client.post("/auth/login", json={"username": "onboard-owner", "password": "VeryStrongPass123!"})
+    assert login.status_code == 200
+    owner_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    unassigned_id = "zmartify-hvac-ahc9000-288485550c64"
+    create_device(device_id=unassigned_id, display_name="Unassigned", mac="28:84:85:55:0C:64", firmware_version="0.3.59")
+    staged = client.post(
+        "/api/v2/devices/bootstrap/stage",
+        headers=owner_headers,
+        json={
+            "device_id": unassigned_id,
+            "claim_token": "755693",
+            "domain_id": domain.json()["id"],
+            "site_id": site.json()["id"],
+            "display_name": "Unassigned",
+            "product_type": "hvac",
+        },
+    )
+    assert staged.status_code == 201
+    assert staged.json()["device"]["site_id"] == site.json()["id"]
+
+    elsewhere_id = "zmartify-hvac-ahc9000-112233445566"
+    create_device(device_id=elsewhere_id, display_name="Elsewhere", mac="11:22:33:44:55:66", firmware_version="0.3.59")
+    assign_device_site(elsewhere_id, other_site.json()["id"])
+    blocked = client.post(
+        "/api/v2/devices/bootstrap/stage",
+        headers=owner_headers,
+        json={
+            "device_id": elsewhere_id,
+            "claim_token": "755693",
+            "domain_id": domain.json()["id"],
+            "site_id": site.json()["id"],
+            "display_name": "Elsewhere",
+            "product_type": "hvac",
+        },
+    )
+    assert blocked.status_code == 403
+
+
 def test_provision_by_mac_creates_mac_suffix_device_idempotently(monkeypatch, tmp_path: Path):
     monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
     client = _client(monkeypatch, tmp_path)

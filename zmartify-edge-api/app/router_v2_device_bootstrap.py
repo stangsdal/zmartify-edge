@@ -147,9 +147,8 @@ def create_device_bootstrap_v2_router() -> APIRouter:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="authentication required")
         site_id = device.get("site_id")
         try:
-            if site_id is None:
-                require_global_admin(auth_user)
-            else:
+            # Unassigned devices have no owning site; the target-site owner check has already run.
+            if site_id is not None:
                 require_site_role(auth_user, int(site_id), {"owner"})
         except AuthError as exc:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
