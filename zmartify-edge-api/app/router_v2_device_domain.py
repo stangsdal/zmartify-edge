@@ -23,6 +23,7 @@ from app.domain_model import (
     set_channel_zone_links,
     set_zone_metadata,
     upsert_channel_state,
+    upsert_hvac_controller_state,
 )
 from app.mqtt_commands import MqttCommandError, publish_zone_name_command, should_forward_setpoint_commands
 from app.permissions import require_global_admin, require_site_permission
@@ -208,6 +209,12 @@ def create_device_domain_v2_router(
                 zones=[item.model_dump(exclude_none=True) for item in payload.zones],
                 channels=[item.model_dump(exclude_none=True) for item in payload.channels],
             )
+            if payload.controller is not None:
+                upsert_hvac_controller_state(
+                    device_id,
+                    payload.controller.model_dump(exclude_none=True),
+                    source_timestamp=payload.source_timestamp,
+                )
             if result.get("applied"):
                 for zone in list_device_zones(device_id):
                     publish_zone_state_update(device_id, zone)

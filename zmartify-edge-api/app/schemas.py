@@ -386,6 +386,16 @@ class TelemetryChannelIn(BaseModel):
     fault: str | None = None
 
 
+class TwinControllerIn(BaseModel):
+    valid: bool | None = None
+    inlet_sensor_present: bool | None = None
+    inlet_temperature_c: float | None = None
+    dhw_sensor_present: bool | None = None
+    dhw_temperature_c: float | None = None
+    total_current_ma: float | None = None
+    raw_status: int | None = None
+
+
 class DeviceTwinIngestIn(BaseModel):
     source: str = Field(default="device_ingest", min_length=1)
     source_timestamp: str | None = None
@@ -393,6 +403,7 @@ class DeviceTwinIngestIn(BaseModel):
     online: bool | None = None
     mqtt_connected: bool | None = None
     last_error: str | None = None
+    controller: TwinControllerIn | None = None
     zones: list[TelemetryZoneIn] = Field(default_factory=list)
     channels: list[TelemetryChannelIn] = Field(default_factory=list)
 

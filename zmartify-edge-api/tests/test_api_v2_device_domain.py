@@ -131,6 +131,46 @@ def test_api_v2_device_domain_flow(monkeypatch, tmp_path: Path):
     assert freshness.status_code == 200
 
 
+def test_twin_ingest_persists_controller_state(monkeypatch, tmp_path: Path):
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+    device_id = _seed_device(client, headers, suffix="twinctl")
+
+    ingest = client.post(
+        f"/api/v2/devices/{device_id}/ingest/twin",
+        headers=headers,
+        json={
+            "source": "firmware_periodic",
+            "source_timestamp": "2026-07-12T10:00:00Z",
+            "online": True,
+            "mqtt_connected": True,
+            "controller": {
+                "valid": True,
+                "inlet_sensor_present": True,
+                "inlet_temperature_c": 21.5,
+                "dhw_sensor_present": False,
+                "total_current_ma": 120.0,
+                "raw_status": 1,
+            },
+        },
+    )
+    assert ingest.status_code == 200
+
+    from app.db import get_connection
+
+    with get_connection() as conn:
+        row = conn.execute(
+            """SELECT hc.valid, hc.inlet_temperature_c, hc.raw_status
+               FROM hvac_controller_state hc JOIN devices d ON d.id = hc.device_id
+               WHERE d.device_id = ?""",
+            (device_id,),
+        ).fetchone()
+    assert row is not None
+    assert row[0] == 1
+    assert row[1] == 21.5
+    assert row[2] == 1
+
+
 def test_hvac_endpoints_require_site_product_permissions(monkeypatch, tmp_path: Path):
     client = _client(monkeypatch, tmp_path)
     administrator_headers = {"Authorization": "Bearer emergency-token"}

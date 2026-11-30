@@ -49,6 +49,7 @@ from app.domain_model import (
     set_zone_metadata,
     upsert_device_state,
     upsert_channel_state,
+    upsert_hvac_controller_state,
     upsert_zone_state,
 )
 from app.mqtt_commands import (
@@ -980,6 +981,12 @@ def api_ingest_device_twin(device_id: str, payload: DeviceTwinIngestIn, request:
             zones=[item.model_dump(exclude_none=True) for item in payload.zones],
             channels=[item.model_dump(exclude_none=True) for item in payload.channels],
         )
+        if payload.controller is not None:
+            upsert_hvac_controller_state(
+                device_id,
+                payload.controller.model_dump(exclude_none=True),
+                source_timestamp=payload.source_timestamp,
+            )
         if result.get("applied"):
             for zone in list_device_zones(device_id):
                 _publish_zone_state_update(device_id, zone)
