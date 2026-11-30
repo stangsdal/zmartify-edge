@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import io
 import os
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Literal
@@ -50,6 +51,12 @@ class DeviceBootstrapStageIn(BaseModel):
     product_type: Literal["hvac", "irrigation", "weather", "energy"] = "hvac"
 
 
+class DeviceBootstrapProvisionIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    mac: str = Field(min_length=12, max_length=32)
+
+
 class DeviceBootstrapPollIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -59,6 +66,24 @@ class DeviceBootstrapPollIn(BaseModel):
 
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def _normalize_mac(value: str) -> str:
+    hex_digits = re.sub(r"[^0-9A-Fa-f]", "", value)
+    if len(hex_digits) != 12:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="MAC address must contain 12 hex digits")
+    return ":".join(hex_digits[i : i + 2] for i in range(0, 12, 2)).upper()
+
+
+def _factory_nvs_export(device_id: str, mac: str) -> dict:
+    image = _build_factory_nvs_image(_factory_pairing_code(device_id, mac))
+    return {
+        "device_id": device_id,
+        "mac": mac.upper(),
+        "size": len(image),
+        "sha256": hashlib.sha256(image).hexdigest(),
+        "nvs_base64": base64.b64encode(image).decode("ascii"),
+    }
 
 
 def _factory_pairing_code(device_id: str, mac: str) -> str:
@@ -208,13 +233,48 @@ def create_device_bootstrap_v2_router() -> APIRouter:
             resource_type="device",
             resource_id=device_id,
         )
-        return {
-            "device_id": device_id,
-            "mac": mac.upper(),
-            "size": len(image),
-            "sha256": hashlib.sha256(image).hexdigest(),
-            "nvs_base64": base64.b64encode(image).decode("ascii"),
-        }
+        return _factory_nvs_export(device_id, mac)
+
+    @router.post("/devices/bootstrap/provision")
+    def provision_device_by_mac(payload: DeviceBootstrapProvisionIn, request: Request) -> dict:
+        auth_user: AuthenticatedUser | None = getattr(request.state, "auth_user", None)
+        if auth_user is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="authentication required")
+        try:
+            require_global_admin(auth_user)
+        except AuthError as exc:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+
+        mac = _normalize_mac(payload.mac)
+        mac_hex = mac.replace(":", "").lower()
+        device_id = f"zmartify-hvac-ahc9000-{mac_hex}"
+        created = False
+        try:
+            device = get_device(device_id)
+        except RegistryNotFoundError:
+            try:
+                device = create_device(
+                    device_id=device_id,
+                    display_name=f"AHC9000 {mac_hex[-6:].upper()}",
+                    mac=mac,
+                    firmware_version=None,
+                    product_type="hvac",
+                )
+                created = True
+            except RegistryConflictError:
+                device = get_device(device_id)
+
+        registered_mac = str(device.get("mac") or "").strip().upper()
+        if registered_mac != mac:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="registered device has a different MAC address")
+
+        audit_action(
+            actor_user_id=auth_user.user_id,
+            action="provision_factory_device",
+            resource_type="device",
+            resource_id=device_id,
+        )
+        return {"created": created, **_factory_nvs_export(device_id, mac)}
 
     @router.get("/devices/{device_id}/bootstrap/label")
     def export_factory_label(device_id: str, request: Request) -> dict:

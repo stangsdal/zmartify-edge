@@ -39,10 +39,12 @@ import {
 } from '../api/firmwareCatalog';
 import { AppHeader } from '../components/AppHeader';
 import { PageSubNav, systemsHubNav } from '../components/PageSubNav';
-import { formatMacInput, formatPairingCodeInput } from '../utils/factoryLabel';
+import { formatPairingCodeInput } from '../utils/factoryLabel';
 import { Device, DeviceOtaStatus, FactoryLabelStatus } from '../types/api';
 import {
   ControllerStatusFilter,
+  ControllerStatusTone,
+  controllerStatusTone,
   filterControllers,
   paginateControllers,
 } from '../utils/controllerFleet';
@@ -62,12 +64,24 @@ type BulkDeployResult = {
 
 const pageSize = 25;
 
-// Unknown means no state has been reported yet, which is not the same as offline.
-function controllerStatusLabel(online: boolean | null | undefined): string {
-  if (online === true) return 'Online';
-  if (online === false) return 'Offline';
-  return 'Unknown';
-}
+// Lamp labels and tooltips; the colour mapping itself lives in controllerFleet.ts.
+const controllerStatusLabels: Record<ControllerStatusTone, string> = {
+  green: 'Online',
+  orange: 'No AHC data',
+  yellow: 'No MQTT',
+  red: 'Offline',
+  white: 'Ready for onboarding',
+  unknown: 'Unknown',
+};
+
+const controllerStatusDescriptions: Record<ControllerStatusTone, string> = {
+  green: 'Online, connected to zmartify-edge over MQTT, AHC9000 delivers data',
+  orange: 'Online and connected over MQTT, but the AHC9000 delivers no data',
+  yellow: 'Online, but not connected to zmartify-edge over MQTT',
+  red: 'Onboarded to a site, but not online',
+  white: 'Registered with a label code, ready to be onboarded to a domain/site via the iPhone app',
+  unknown: 'No state reported yet',
+};
 
 function normalized(value?: string): string {
   return (value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -190,14 +204,10 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   const [busy, setBusy] = useState(false);
   const [factoryLabel, setFactoryLabel] = useState<{ deviceId: string; dataUrl: string; pairingCode: string } | null>(null);
   const [labelStatus, setLabelStatus] = useState<FactoryLabelStatus | null>(null);
-  const [showRegister, setShowRegister] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Device | null>(null);
   const [showLanReset, setShowLanReset] = useState(false);
   const [lanIp, setLanIp] = useState('');
   const [lanCode, setLanCode] = useState('');
-  const [newDeviceId, setNewDeviceId] = useState('');
-  const [newDisplayName, setNewDisplayName] = useState('');
-  const [newMac, setNewMac] = useState('');
 
   const fetchDevices = async () => {
     if (!canManageFleet) return;
@@ -325,26 +335,6 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
       anchor.download = 'zmartify-device-labels.csv';
       anchor.click();
       URL.revokeObjectURL(url);
-    } catch (errorValue) {
-      setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const registerDevice = async () => {
-    if (!newDeviceId.trim() || !newDisplayName.trim()) {
-      setError('Controller ID and display name are required.');
-      return;
-    }
-    try {
-      setBusy(true);
-      await deviceApi.create(newDeviceId.trim(), newDisplayName.trim(), newMac.trim() || undefined);
-      setNewDeviceId('');
-      setNewDisplayName('');
-      setNewMac('');
-      setShowRegister(false);
-      await fetchDevices();
     } catch (errorValue) {
       setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
     } finally {
@@ -513,7 +503,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                           <tr key={device.device_id} className={selectedDeviceId === device.device_id ? 'is-selected' : ''} onClick={() => setSelectedDeviceId(device.device_id)}>
                             <td className="controller-select-cell"><input type="checkbox" checked={selectedDeviceIds.includes(device.device_id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelectedDevice(device.device_id)} aria-label={`Select ${device.display_name}`} /></td>
                             <td><strong>{device.display_name}</strong><span>{device.device_id}</span></td>
-                            <td><span className={`controller-status ${device.online ? 'is-online' : 'is-offline'}`}>{controllerStatusLabel(device.online)}</span></td>
+                            <td><span className={`controller-status is-${controllerStatusTone(device)}`} title={controllerStatusDescriptions[controllerStatusTone(device)]}>{controllerStatusLabels[controllerStatusTone(device)]}</span></td>
                             <td>{device.device_type || 'Unknown'}</td>
                             <td>{device.site_id == null ? 'Unassigned' : (
                               <span className="controller-site" tabIndex={0}>
@@ -548,7 +538,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                       <button type="button" className="controller-detail__close" onClick={() => setSelectedDeviceId('')} aria-label="Close controller details">×</button>
                     </div>
                     <dl className="controller-facts">
-                      <div><dt>Status</dt><dd>{controllerStatusLabel(selectedDevice.online)}</dd></div>
+                      <div><dt>Status</dt><dd>{controllerStatusLabels[controllerStatusTone(selectedDevice)]}</dd></div>
                       <div><dt>MQTT</dt><dd>{selectedDevice.mqtt_connected ? 'Connected' : 'Disconnected'}</dd></div>
                       <div><dt>MAC</dt><dd>{selectedDevice.mac || 'Unknown'}</dd></div>
                       <div><dt>Site</dt><dd>{selectedDevice.site_id ?? 'Unassigned'}</dd></div>
@@ -589,10 +579,18 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
               {notice ? <p className="controller-message controller-message--success">{notice}</p> : null}
             <div className="controller-setup-grid">
               <section className="controller-setup-primary">
+                <p className="controller-eyebrow">New controller</p>
+                <h2>Install a new controller</h2>
+                <p className="controller-muted">Connect the controller by USB. The MAC is read from the chip, a label code is assigned and the controller is registered. Then onboard it in the iPhone app over Bluetooth.</p>
+                <IonButton onClick={() => history.push('/app/devices/new/usb-install')}>
+                  <IonIcon slot="start" icon={addOutline} /> New controller via USB
+                </IonButton>
+              </section>
+              <section className="controller-setup-secondary">
                 <p className="controller-eyebrow">Network onboarding</p>
                 <h2>Connect a controller</h2>
                 <p className="controller-muted">Discover a controller on the local network, claim it and assign it to a site.</p>
-                <IonButton onClick={() => history.push('/app/onboarding/discover')}>
+                <IonButton fill="outline" onClick={() => history.push('/app/onboarding/discover')}>
                   <IonIcon slot="start" icon={addOutline} /> Start onboarding
                 </IonButton>
               </section>
@@ -612,22 +610,6 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                   <h2>Reset controller for a new Wi-Fi or house</h2>
                   <p className="controller-muted">Requires the controller on the same network. Clears Wi-Fi and onboarding, then the controller accepts Bluetooth setup.</p>
                   <IonButton fill="outline" color="danger" onClick={() => setShowLanReset(true)}>Reset controller</IonButton>
-                </section>
-              ) : null}
-              {canManageFleet ? (
-                <section className="controller-register">
-                  <div className="controller-detail__section-heading">
-                    <div><p className="controller-eyebrow">Registry</p><h2>Manual registration</h2></div>
-                    <IonButton fill="clear" size="small" onClick={() => setShowRegister(!showRegister)}>{showRegister ? 'Cancel' : 'Open form'}</IonButton>
-                  </div>
-                  {showRegister ? (
-                    <div className="controller-register__fields">
-                      <IonItem><IonLabel position="stacked">Controller ID</IonLabel><IonInput value={newDeviceId} onIonInput={(event) => setNewDeviceId(event.detail.value || '')} /></IonItem>
-                      <IonItem><IonLabel position="stacked">Display name</IonLabel><IonInput value={newDisplayName} onIonInput={(event) => setNewDisplayName(event.detail.value || '')} /></IonItem>
-                      <IonItem><IonLabel position="stacked">MAC address</IonLabel><IonInput value={newMac} placeholder="28:84:85:55:05:E8" onIonInput={(event) => setNewMac(formatMacInput(event.detail.value || ''))} /></IonItem>
-                      <IonButton onClick={() => { void registerDevice(); }}>Register controller</IonButton>
-                    </div>
-                  ) : null}
                 </section>
               ) : null}
             </div>

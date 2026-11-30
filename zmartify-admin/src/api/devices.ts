@@ -36,6 +36,9 @@ export const deviceApi = {
   exportFactoryLabels: (): Promise<string> =>
     apiClient.get('/api/v2/devices/bootstrap/labels.csv'),
 
+  provisionFactoryDevice: (mac: string): Promise<FactoryNvsExport & { created: boolean }> =>
+    apiClient.post('/api/v2/devices/bootstrap/provision', { mac }),
+
   getFactoryNvs: (deviceId: string): Promise<FactoryNvsExport> =>
     apiClient.get(`/api/v2/devices/${encodeURIComponent(deviceId)}/bootstrap/factory-nvs`),
 

@@ -48,6 +48,7 @@ async function verifyFactoryNvs(nvs: FactoryNvsExport): Promise<string> {
 export function ControllerUsbInstallPage() {
   const { id } = useParams<{ id: string }>();
   const deviceId = decodeURIComponent(id);
+  const isNewController = deviceId === 'new';
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -62,9 +63,9 @@ export function ControllerUsbInstallPage() {
       if (!('serial' in navigator)) {
         throw new Error('Browseren understøtter ikke USB-installation. Brug Chrome eller Edge på en computer.');
       }
-      setStatus('Henter label-data og recovery-firmware...');
-      const nvs = await deviceApi.getFactoryNvs(deviceId);
-      const nvsData = await verifyFactoryNvs(nvs);
+      setStatus(isNewController ? 'Henter recovery-firmware...' : 'Henter label-data og recovery-firmware...');
+      const existingNvs = isNewController ? null : await deviceApi.getFactoryNvs(deviceId);
+      const existingNvsData = existingNvs ? await verifyFactoryNvs(existingNvs) : null;
       const recovery = await loadRecoveryImage();
 
       setStatus('Vælg controllerens USB-port...');
@@ -78,8 +79,21 @@ export function ControllerUsbInstallPage() {
       }
 
       const mac = await loader.chip.readMac(loader);
-      if (!macAddressesMatch(mac, nvs.mac)) {
-        throw new Error(`MAC-adressen på porten (${mac}) matcher ikke controlleren (${nvs.mac}). Installationen er afbrudt.`);
+      let nvs: FactoryNvsExport;
+      let nvsData: string;
+      if (existingNvs && existingNvsData) {
+        if (!macAddressesMatch(mac, existingNvs.mac)) {
+          throw new Error(`MAC-adressen på porten (${mac}) matcher ikke controlleren (${existingNvs.mac}). Installationen er afbrudt.`);
+        }
+        nvs = existingNvs;
+        nvsData = existingNvsData;
+      } else {
+        setStatus('Registrerer controlleren på serveren...');
+        nvs = await deviceApi.provisionFactoryDevice(mac);
+        nvsData = await verifyFactoryNvs(nvs);
+        if (!macAddressesMatch(mac, nvs.mac)) {
+          throw new Error(`MAC-adressen på porten (${mac}) matcher ikke serverens registrering (${nvs.mac}). Installationen er afbrudt.`);
+        }
       }
 
       setStatus('Installerer recovery-firmware og label-data. Hold USB-kablet tilsluttet.');
@@ -99,7 +113,7 @@ export function ControllerUsbInstallPage() {
       setStatus('Starter controlleren igen...');
       await loader.after('hard_reset');
       try {
-        await deviceApi.markFactoryLabelInstalled(deviceId, nvs.sha256);
+        await deviceApi.markFactoryLabelInstalled(nvs.device_id, nvs.sha256);
       } catch (recordError) {
         const reason = recordError instanceof Error ? recordError.message : String(recordError);
         throw new Error(`Label-data er skrevet til controlleren, men kunne ikke registreres på serveren: ${reason}`);
@@ -127,9 +141,11 @@ export function ControllerUsbInstallPage() {
       <IonContent className="ion-padding">
         <IonCard>
           <IonCardContent>
-            <p><strong>{deviceId}</strong></p>
+            <p><strong>{isNewController ? 'Ny controller' : deviceId}</strong></p>
             <p>
-              Installerer den seneste recovery-firmware og controllerens label-kode i ét forløb.
+              {isNewController
+                ? 'Læser controllerens MAC-adresse, registrerer den og installerer recovery-firmware med label-kode i ét forløb.'
+                : 'Installerer den seneste recovery-firmware og controllerens label-kode i ét forløb.'}
               Alle lokale data på controlleren (Wi-Fi og onboarding) slettes.
             </p>
             <p>Tilslut controlleren direkte via USB-C, og afbryd den eksterne strøm først.</p>

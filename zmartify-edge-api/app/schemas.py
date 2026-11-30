@@ -148,6 +148,8 @@ class DeviceOut(BaseModel):
     last_seen_at: str | None
     online: bool | None = None
     mqtt_connected: bool | None = None
+    ahc_data: bool | None = None
+    factory_label_installed: bool = False
     site_name: str | None = None
     domain_name: str | None = None
     site_users: list[str] = Field(default_factory=list)

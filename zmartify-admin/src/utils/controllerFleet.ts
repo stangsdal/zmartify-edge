@@ -2,6 +2,22 @@ import { Device } from '../types/api';
 
 export type ControllerStatusFilter = 'all' | 'online' | 'offline';
 
+// Lamp colours: green = all good, orange = MQTT but no AHC9000 data, yellow = no MQTT,
+// red = onboarded to a site but not online, white = registered with label and ready for site onboarding.
+export type ControllerStatusTone = 'green' | 'orange' | 'yellow' | 'red' | 'white' | 'unknown';
+
+export function controllerStatusTone(
+  device: Pick<Device, 'online' | 'mqtt_connected' | 'ahc_data' | 'site_id' | 'factory_label_installed'>,
+): ControllerStatusTone {
+  if (device.site_id == null) {
+    return device.factory_label_installed ? 'white' : 'unknown';
+  }
+  if (device.online !== true) return 'red';
+  if (device.mqtt_connected !== true) return 'yellow';
+  if (device.ahc_data !== true) return 'orange';
+  return 'green';
+}
+
 export type ControllerFleetFilters = {
   query: string;
   status: ControllerStatusFilter;

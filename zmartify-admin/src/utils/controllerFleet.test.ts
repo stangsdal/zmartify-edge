@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { Device } from '../types/api';
-import { filterControllers, paginateControllers } from './controllerFleet';
+import { controllerStatusTone, filterControllers, paginateControllers } from './controllerFleet';
+
+describe('controllerStatusTone', () => {
+  const onboarded = { site_id: 4, online: true, mqtt_connected: true, ahc_data: true };
+
+  it('maps onboarded controllers to the five lamp states', () => {
+    expect(controllerStatusTone(onboarded)).toBe('green');
+    expect(controllerStatusTone({ ...onboarded, ahc_data: false })).toBe('orange');
+    expect(controllerStatusTone({ ...onboarded, mqtt_connected: false })).toBe('yellow');
+    expect(controllerStatusTone({ ...onboarded, mqtt_connected: false, ahc_data: false })).toBe('yellow');
+    expect(controllerStatusTone({ ...onboarded, online: false, mqtt_connected: false })).toBe('red');
+  });
+
+  it('shows white for unassigned controllers with a factory label and unknown otherwise', () => {
+    expect(controllerStatusTone({ factory_label_installed: true, online: true, mqtt_connected: true, ahc_data: true })).toBe('white');
+    expect(controllerStatusTone({ factory_label_installed: false })).toBe('unknown');
+  });
+});
 
 const devices: Device[] = [
   { device_id: 'ahc-001', display_name: 'North floor', device_type: 'ahc9000', site_id: 4, online: true },

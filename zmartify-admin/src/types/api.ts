@@ -29,6 +29,8 @@ export interface Device {
   integration_mode?: string;
   online?: boolean;
   mqtt_connected?: boolean;
+  ahc_data?: boolean | null;
+  factory_label_installed?: boolean;
   freshness_age_ms?: number | null;
   zones?: Zone[];
 }

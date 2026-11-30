@@ -402,16 +402,23 @@ def create_device(
 
 
 def list_devices() -> list[dict[str, Any]]:
+    from app.domain_model import _ensure_hvac_projection_schema  # local import: domain_model imports this module
+
     with get_connection() as conn:
+        _ensure_hvac_projection_schema(conn)
         rows = conn.execute(
             """
                  SELECT d.id, d.uuid, d.device_id, d.display_name, d.mac, d.firmware_version,
                      d.site_id, d.local_url, d.device_type, d.product_type, d.integration_mode,
                      d.created_at, d.last_seen_at, ds.online, ds.mqtt_connected,
+                     hc.valid AS ahc_data,
+                     (dfl.device_id IS NOT NULL) AS factory_label_installed,
                      s.name AS site_name, domains.name AS domain_name,
                      u.username AS site_username, u.display_name AS site_user_display_name
             FROM devices d
             LEFT JOIN device_state ds ON ds.device_id = d.id
+            LEFT JOIN hvac_controller_state hc ON hc.device_id = d.id
+            LEFT JOIN device_factory_labels dfl ON dfl.device_id = d.device_id
             LEFT JOIN sites s ON s.id = d.site_id
             LEFT JOIN domains ON domains.id = s.domain_id
             LEFT JOIN site_memberships sm ON sm.site_id = s.id AND sm.status = 'active'

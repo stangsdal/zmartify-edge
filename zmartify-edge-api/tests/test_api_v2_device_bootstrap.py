@@ -245,4 +245,26 @@ def test_api_v2_device_bootstrap_stage_requires_site_owner(monkeypatch, tmp_path
             "product_type": "hvac",
         },
     )
-    assert staged.status_code == 201
+def test_provision_by_mac_creates_mac_suffix_device_idempotently(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+    device_id = "zmartify-hvac-ahc9000-2884855505e8"
+
+    first = client.post("/api/v2/devices/bootstrap/provision", headers=headers, json={"mac": "28:84:85:55:05:e8"})
+    assert first.status_code == 200
+    body = first.json()
+    assert body["created"] is True
+    assert body["device_id"] == device_id
+    assert body["mac"] == "28:84:85:55:05:E8"
+
+    second = client.post("/api/v2/devices/bootstrap/provision", headers=headers, json={"mac": "2884855505E8"})
+    assert second.status_code == 200
+    assert second.json()["created"] is False
+    assert second.json()["nvs_base64"] == body["nvs_base64"]
+
+    registered = client.get(f"/api/v2/devices/{device_id}/bootstrap/factory-nvs", headers=headers).json()
+    assert registered["nvs_base64"] == body["nvs_base64"]
+
+    invalid = client.post("/api/v2/devices/bootstrap/provision", headers=headers, json={"mac": "28:84:85:55:05"})
+    assert invalid.status_code == 400

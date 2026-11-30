@@ -1212,8 +1212,29 @@ ion-card {
   content: '';
 }
 
-.controller-status.is-online::before {
+.controller-status.is-green::before {
   background: var(--app-green);
+}
+
+.controller-status.is-orange::before {
+  background: #f97316;
+}
+
+.controller-status.is-yellow::before {
+  background: #facc15;
+}
+
+.controller-status.is-red::before {
+  background: #dc2626;
+}
+
+.controller-status.is-white::before {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px #94a3b8;
+}
+
+.controller-status.is-unknown::before {
+  background: #94a3b8;
 }
 
 .controller-pagination {
