@@ -171,6 +171,29 @@ def test_twin_ingest_persists_controller_state(monkeypatch, tmp_path: Path):
     assert row[2] == 1
 
 
+def test_twin_ingest_accepts_zone_without_controller_mapping(monkeypatch, tmp_path: Path):
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+    device_id = _seed_device(client, headers, suffix="twinunmapped")
+
+    ingest = client.post(
+        f"/api/v2/devices/{device_id}/ingest/twin",
+        headers=headers,
+        json={
+            "source": "firmware_periodic",
+            "source_timestamp": "2026-07-12T10:00:00Z",
+            "online": True,
+            "mqtt_connected": True,
+            "zones": [
+                {"zone_id": 1, "current_temperature_c": 22.0, "controlled_element_ids": [1]},
+                {"zone_id": 2, "current_temperature_c": 19.5, "controlled_element_ids": []},
+            ],
+        },
+    )
+    assert ingest.status_code == 200
+    assert ingest.json()["zone_updates"] == 2
+
+
 def test_hvac_endpoints_require_site_product_permissions(monkeypatch, tmp_path: Path):
     client = _client(monkeypatch, tmp_path)
     administrator_headers = {"Authorization": "Bearer emergency-token"}

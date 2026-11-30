@@ -718,7 +718,12 @@ def ensure_default_channels(device_external_id: str, channel_count: int = 16) ->
         conn.commit()
 
 
-def list_device_zones(device_external_id: str, *, optimistic_setpoint: bool = True) -> list[dict[str, Any]]:
+def list_device_zones(
+    device_external_id: str,
+    *,
+    optimistic_setpoint: bool = True,
+    include_unmapped: bool = False,
+) -> list[dict[str, Any]]:
     ensure_default_zones(device_external_id)
     ensure_default_channels(device_external_id)
     with get_connection() as conn:
@@ -756,7 +761,7 @@ def list_device_zones(device_external_id: str, *, optimistic_setpoint: bool = Tr
         has_controller_mapping = any(
             row["controlled_element_ids_json"] not in (None, "", "[]") for row in rows
         )
-        if has_controller_mapping:
+        if has_controller_mapping and not include_unmapped:
             rows = [
                 row for row in rows
                 if row["controlled_element_ids_json"] not in (None, "", "[]")
@@ -764,7 +769,7 @@ def list_device_zones(device_external_id: str, *, optimistic_setpoint: bool = Tr
         has_assigned_channel_mapping = any(
             row["assigned_channel_ids_json"] not in (None, "", "[]") for row in rows
         )
-        if has_assigned_channel_mapping:
+        if has_assigned_channel_mapping and not include_unmapped:
             rows = [
                 row for row in rows
                 if row["assigned_channel_ids_json"] not in (None, "", "[]")
@@ -847,9 +852,14 @@ def get_device_zone(
     zone_id: int,
     *,
     optimistic_setpoint: bool = True,
+    include_unmapped: bool = False,
 ) -> dict[str, Any]:
     ensure_default_zones(device_external_id, zone_count=max(3, int(zone_id)))
-    zones = list_device_zones(device_external_id, optimistic_setpoint=optimistic_setpoint)
+    zones = list_device_zones(
+        device_external_id,
+        optimistic_setpoint=optimistic_setpoint,
+        include_unmapped=include_unmapped,
+    )
     for zone in zones:
         if int(zone["zone_id"]) == int(zone_id):
             return zone
@@ -955,7 +965,7 @@ def _write_zone_metadata(
         )
         conn.commit()
 
-    return get_device_zone(device_external_id, zone_id)
+    return get_device_zone(device_external_id, zone_id, include_unmapped=True)
 
 
 def rename_zone(device_external_id: str, zone_id: int, name: str) -> dict[str, Any]:
@@ -2101,7 +2111,7 @@ def upsert_zone_state(
 
         conn.commit()
 
-    return get_device_zone(device_external_id, zone_id)
+    return get_device_zone(device_external_id, zone_id, include_unmapped=True)
 
 
 def resolve_zone_ref(zone_ref: str) -> tuple[str, int]:
