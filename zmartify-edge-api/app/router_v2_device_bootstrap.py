@@ -30,6 +30,7 @@ from app.registry import (
     get_device,
     rotate_mqtt_client_password,
     unassign_device_site,
+    update_device_firmware_version,
 )
 from esp_idf_nvs_partition_gen.nvs_partition_gen import Page, nvs_close, nvs_open, write_entry
 
@@ -128,6 +129,7 @@ def _build_factory_nvs_image(pairing_code: str) -> bytes:
 
 class FactoryLabelInstalledIn(BaseModel):
     nvs_sha256: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
+    firmware_version: str | None = Field(default=None, max_length=64)
 
 
 def create_device_bootstrap_v2_router() -> APIRouter:
@@ -348,6 +350,9 @@ def create_device_bootstrap_v2_router() -> APIRouter:
                 (device_id, expected_sha256, auth_user.user_id, installed_at),
             )
             conn.commit()
+        # The controller stays offline until onboarding, so the flashed version is the only fresh source.
+        if payload.firmware_version and payload.firmware_version.strip():
+            update_device_firmware_version(device_id, payload.firmware_version.strip())
         audit_action(
             actor_user_id=auth_user.user_id,
             action="mark_factory_label_installed",

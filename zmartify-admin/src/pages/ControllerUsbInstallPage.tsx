@@ -19,7 +19,7 @@ const RECOVERY_ADDRESS = 0x0;
 const FLASH_BAUDRATE = 115200;
 const ROM_BAUDRATE = 115200;
 
-async function loadRecoveryImage(): Promise<{ data: string; sha256: string }> {
+async function loadRecoveryImage(): Promise<{ data: string; sha256: string; version: string }> {
   const releasesResponse = await fetch(`${import.meta.env.BASE_URL}firmware/ahc9000/releases.json`, { cache: 'no-store' });
   if (!releasesResponse.ok) {
     throw new Error('Kunne ikke hente firmware-listen.');
@@ -35,7 +35,7 @@ async function loadRecoveryImage(): Promise<{ data: string; sha256: string }> {
   if (digest !== release.recovery.sha256) {
     throw new Error('Recovery-firmware fejlede checksum-kontrollen. Installationen er afbrudt.');
   }
-  return { data, sha256: digest };
+  return { data, sha256: digest, version: release.version };
 }
 
 async function verifyFactoryNvs(nvs: FactoryNvsExport): Promise<string> {
@@ -115,7 +115,7 @@ export function ControllerUsbInstallPage() {
       setStatus('Starter controlleren igen...');
       await loader.after('hard_reset');
       try {
-        await deviceApi.markFactoryLabelInstalled(nvs.device_id, nvs.sha256);
+        await deviceApi.markFactoryLabelInstalled(nvs.device_id, nvs.sha256, recovery.version);
       } catch (recordError) {
         const reason = recordError instanceof Error ? recordError.message : String(recordError);
         throw new Error(`Label-data er skrevet til controlleren, men kunne ikke registreres på serveren: ${reason}`);

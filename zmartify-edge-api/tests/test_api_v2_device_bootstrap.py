@@ -170,6 +170,27 @@ def test_factory_label_installed_unassigns_controller_from_site(monkeypatch, tmp
     assert get_device(device_id)["site_id"] is None
 
 
+def test_factory_label_installed_records_flashed_firmware_version(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+
+    from app.registry import create_device, get_device
+
+    device_id = "zmartify-hvac-ahc9000-aabbccddeeff"
+    create_device(device_id=device_id, display_name="Pending Controller", mac="AA:BB:CC:DD:EE:FF", firmware_version="0.3.59")
+    nvs_sha256 = client.get(f"/api/v2/devices/{device_id}/bootstrap/factory-nvs", headers=headers).json()["sha256"]
+
+    marked = client.post(
+        f"/api/v2/devices/{device_id}/bootstrap/factory-label-installed",
+        headers=headers,
+        json={"nvs_sha256": nvs_sha256, "firmware_version": "0.3.61"},
+    )
+
+    assert marked.status_code == 200
+    assert get_device(device_id)["firmware_version"] == "0.3.61"
+
+
 def test_factory_label_installed_rejects_image_that_does_not_match_device(monkeypatch, tmp_path: Path):
     monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
     client = _client(monkeypatch, tmp_path)

@@ -48,8 +48,11 @@ export const deviceApi = {
   getFactoryLabelStatus: (deviceId: string): Promise<FactoryLabelStatus> =>
     apiClient.get(`/api/v2/devices/${encodeURIComponent(deviceId)}/bootstrap/factory-label-status`),
 
-  markFactoryLabelInstalled: (deviceId: string, nvsSha256: string): Promise<FactoryLabelStatus> =>
-    apiClient.post(`/api/v2/devices/${encodeURIComponent(deviceId)}/bootstrap/factory-label-installed`, { nvs_sha256: nvsSha256 }),
+  markFactoryLabelInstalled: (deviceId: string, nvsSha256: string, firmwareVersion: string): Promise<FactoryLabelStatus> =>
+    apiClient.post(`/api/v2/devices/${encodeURIComponent(deviceId)}/bootstrap/factory-label-installed`, {
+      nvs_sha256: nvsSha256,
+      firmware_version: firmwareVersion,
+    }),
 
   getNilanState: (deviceId: string): Promise<NilanHvacState> =>
     apiClient.get(`/api/v2/devices/${encodeURIComponent(deviceId)}/hvac/nilan`),
