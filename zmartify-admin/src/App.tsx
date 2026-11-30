@@ -520,7 +520,7 @@ export function App() {
           <Route
             exact
             path={`${appBase}/devices/:id/usb-install`}
-            render={() => requireAdmin(<ControllerUsbInstallPage />, `${appBase}/controllers`)}
+            render={() => requireAdmin(<ControllerUsbInstallPage />, `${appBase}/more/controllers`)}
           />
           <Route
             exact

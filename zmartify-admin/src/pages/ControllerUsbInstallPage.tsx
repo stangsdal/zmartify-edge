@@ -157,7 +157,7 @@ export function ControllerUsbInstallPage() {
             {progress !== null && <p className="controller-muted">Skriver: {progress}%</p>}
             {status && <p className="controller-message controller-message--success">{status}</p>}
             {error && <p className="controller-message controller-message--error">{error}</p>}
-            <IonButton className="ion-margin-top" fill="outline" disabled={busy} onClick={() => history.push('/app/controllers')}>
+            <IonButton className="ion-margin-top" fill="outline" disabled={busy} onClick={() => history.push('/app/more/controllers')}>
               Færdig – tilbage til controllere
             </IonButton>
           </section>
