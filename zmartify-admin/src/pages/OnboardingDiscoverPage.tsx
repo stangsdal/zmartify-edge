@@ -11,7 +11,7 @@ import {
   ESPTransport,
   type ESPNetwork,
 } from '@general-galactic/capacitor-esp-idf-provisioning';
-import { IonButton, IonContent, IonIcon, IonInput, IonItem, IonLabel, IonLoading, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
+import { IonAlert, IonButton, IonContent, IonIcon, IonInput, IonItem, IonLabel, IonLoading, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
 import { bluetoothOutline, qrCodeOutline } from 'ionicons/icons';
 import { useHistory } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
@@ -211,7 +211,9 @@ export function OnboardingDiscoverPage() {
         ssid: wifiSsid,
         passPhrase: wifiPassword,
       });
-      if (!provisioned.success) throw new Error('The controller could not connect to the selected Wi-Fi network.');
+      if (!provisioned.success) {
+        throw new Error(`The controller could not connect to "${wifiSsid}". Check the Wi-Fi password and try again.`);
+      }
       history.push('/app/onboarding/complete');
     } catch (e) {
       setError(parseApiError(e));
@@ -227,8 +229,14 @@ export function OnboardingDiscoverPage() {
       <AppHeader title="Onboarding" subtitle="Connect Zmartify controller" />
       <IonContent className="ion-padding">
         <IonLoading isOpen={loading} message={progressMessage || 'Preparing...'} />
+        <IonAlert
+          isOpen={Boolean(error)}
+          header="Onboarding failed"
+          message={error}
+          buttons={['OK']}
+          onDidDismiss={() => setError('')}
+        />
         <div className="space-y-4 pb-20 lg:pb-8">
-          {error ? <p className="text-sm text-rose-600">{error}</p> : null}
           <section className="rounded-2xl app-surface p-4 shadow-soft border border-slate-100">
             <p className="text-sm text-muted">Step 1 of 2</p>
             <h2 className="text-lg font-semibold mt-1">Prepare controller</h2>
