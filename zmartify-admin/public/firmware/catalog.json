@@ -9,7 +9,7 @@
       "device_id_patterns": [
         "ahc9000"
       ],
-      "latest": "0.3.60",
+      "latest": "0.3.61",
       "releases": "ahc9000/releases.json",
       "installer": "ahc9000/index.html",
       "manifest": "ahc9000/manifest.json",
