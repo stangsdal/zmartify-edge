@@ -146,6 +146,30 @@ def test_factory_label_installed_records_matching_image_and_reports_status(monke
     assert after["installed_at"] == marked.json()["installed_at"]
 
 
+def test_factory_label_installed_unassigns_controller_from_site(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+
+    from app.registry import assign_device_site, create_device, create_domain, create_site, get_device
+
+    device_id = "zmartify-hvac-ahc9000-aabbccddeeff"
+    domain = create_domain("house-usb", "USB House")
+    site = create_site(domain["id"], "usb-site", "USB Site")
+    create_device(device_id=device_id, display_name="Onboarded Controller", mac="AA:BB:CC:DD:EE:FF", firmware_version="0.3.59")
+    assign_device_site(device_id, site["id"])
+    nvs_sha256 = client.get(f"/api/v2/devices/{device_id}/bootstrap/factory-nvs", headers=headers).json()["sha256"]
+
+    marked = client.post(
+        f"/api/v2/devices/{device_id}/bootstrap/factory-label-installed",
+        headers=headers,
+        json={"nvs_sha256": nvs_sha256},
+    )
+
+    assert marked.status_code == 200
+    assert get_device(device_id)["site_id"] is None
+
+
 def test_factory_label_installed_rejects_image_that_does_not_match_device(monkeypatch, tmp_path: Path):
     monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
     client = _client(monkeypatch, tmp_path)

@@ -460,13 +460,21 @@ def get_device(device_id: str) -> dict[str, Any]:
 
 def assign_device_site(device_id: str, site_id: int) -> dict[str, Any]:
     with get_connection() as conn:
-        device = conn.execute("SELECT 1 FROM devices WHERE device_id = ?", (device_id,)).fetchone()
-        if device is None:
-            raise RegistryNotFoundError("device not found")
-
         site = conn.execute("SELECT 1 FROM sites WHERE id = ?", (site_id,)).fetchone()
         if site is None:
             raise RegistryNotFoundError("site not found")
+    return _set_device_site(device_id, site_id)
+
+
+def unassign_device_site(device_id: str) -> dict[str, Any]:
+    return _set_device_site(device_id, None)
+
+
+def _set_device_site(device_id: str, site_id: int | None) -> dict[str, Any]:
+    with get_connection() as conn:
+        device = conn.execute("SELECT 1 FROM devices WHERE device_id = ?", (device_id,)).fetchone()
+        if device is None:
+            raise RegistryNotFoundError("device not found")
 
         conn.execute("UPDATE devices SET site_id = ? WHERE device_id = ?", (site_id, device_id))
         row = conn.execute(

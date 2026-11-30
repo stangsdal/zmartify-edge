@@ -29,6 +29,7 @@ from app.registry import (
     get_device_onboarding_context,
     get_device,
     rotate_mqtt_client_password,
+    unassign_device_site,
 )
 from esp_idf_nvs_partition_gen.nvs_partition_gen import Page, nvs_close, nvs_open, write_entry
 
@@ -328,6 +329,10 @@ def create_device_bootstrap_v2_router() -> APIRouter:
         expected_sha256 = hashlib.sha256(_build_factory_nvs_image(_factory_pairing_code(device_id, mac))).hexdigest()
         if not hmac.compare_digest(payload.nvs_sha256.lower(), expected_sha256):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="factory label image does not match device")
+
+        # Reflashing the label wipes the controller's onboarding, so drop any site link.
+        if device.get("site_id") is not None:
+            unassign_device_site(device_id)
 
         installed_at = datetime.now(timezone.utc).isoformat()
         with get_connection() as conn:
