@@ -19,7 +19,9 @@
   --ion-color-tertiary: #0bb7ae;
   --ion-color-success: #22cf71;
   --ion-background-color: #f5f8fa;
+  --ion-background-color-rgb: 245, 248, 250;
   --ion-text-color: #0e3449;
+  --ion-text-color-rgb: 14, 52, 73;
   --app-surface: #ffffff;
   --app-muted: #637987;
   --app-nav-bg: #0e3449;
@@ -55,7 +57,9 @@ body {
 body.dark-mode {
   color-scheme: dark;
   --ion-background-color: #092838;
+  --ion-background-color-rgb: 9, 40, 56;
   --ion-text-color: #f5f8fa;
+  --ion-text-color-rgb: 245, 248, 250;
   --app-surface: #123e53;
   --app-muted: #aac1cc;
   --app-nav-bg: #071f2c;
@@ -90,7 +94,24 @@ ion-item {
 
 ion-alert {
   --background: var(--app-surface);
-  --color: var(--ion-text-color);
+  color: var(--ion-text-color);
+}
+
+ion-alert .alert-wrapper {
+  background: var(--app-surface);
+}
+
+ion-alert .alert-title,
+ion-alert .alert-message {
+  color: var(--ion-text-color);
+}
+
+ion-alert .alert-sub-title {
+  color: var(--app-muted);
+}
+
+body.dark-mode ion-alert .alert-button {
+  color: #a9d1e6;
 }
 
 ion-input,
@@ -1091,7 +1112,7 @@ ion-card {
 
 .controller-table th:nth-child(3),
 .controller-table td:nth-child(3) {
-  width: 84px;
+  width: 126px;
 }
 
 .controller-table th:nth-child(4),

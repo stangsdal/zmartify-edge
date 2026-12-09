@@ -43,7 +43,7 @@ Koden er knyttet til controlleren og installationen, udløber efter 10 minutter 
 
 1. Tænd controlleren og hold den tæt på telefonen.
 2. Åbn Zmartify-iPhone-appen og vælg den staged controller under **Onboarding**.
-3. Vælg controllerens Bluetooth-navn (`ZMART_` efterfulgt af de sidste seks tegn af MAC-adressen) og indtast factory-pairingkoden. Den bruges som proof-of-possession.
+3. Indtast controllerens ID og factory-pairingkode, eller scan dens label. Tryk **Connect controller**. Appen leder efter `ZMART_` efterfulgt af de sidste seks tegn af MAC-adressen.
 4. Vælg kundens 2,4 GHz Wi-Fi og indtast adgangskoden.
 5. Vent på succesbeskeden. Appen sender claim-koden og Wi-Fi-oplysningerne til controlleren og afslutter herefter forbindelsen.
 
@@ -95,9 +95,12 @@ Det kan tage 1-2 minutter efter ESPTouch-succes, før controller- og AHC9000-dat
 
 Serveren mangler `ZMART_EDGE_FACTORY_PAIRING_KEY` i `.env`. Nøglen skal være mindst 32 tegn og er den samme, som factory-NVS blev genereret med. Kontakt udvikleren, før nøglen ændres, fordi allerede flashede controllere ellers ikke kan bruge deres pairingkoder.
 
-### Bluetooth-onboarding siger, at ESPTouch skal bruges
+### Bluetooth-onboarding finder ikke controlleren eller fejler under Wi-Fi
 
-Controlleren har sandsynligvis allerede Wi-Fi-oplysninger, eller factory-pairingkoden mangler. Kontrollér, at controlleren er flashet med den aktuelle factory-NVS, og at det rigtige pairingkode er indtastet. Hvis controlleren stadig har gamle Wi-Fi-oplysninger, slettes de med **AHC9000 USB Recovery** (se nedenfor).
+- Hvis appen ikke finder `ZMART_…`, skal controlleren være i Bluetooth-opsætningstilstand, ikke blot tændt. Med gemt Wi-Fi slås Bluetooth normalt ikke til ved opstart. Se LAN recovery og den automatiske Bluetooth-recovery nedenfor.
+- Hvis Wi-Fi-listen er tom, vælg **Scan Wi-Fi again** eller indtast netværksnavnet manuelt, mens Bluetooth er forbundet.
+- Hvis Bluetooth-forbindelsen afbrydes eller Wi-Fi-forbindelsen fejler, vælg **Connect controller** igen og gentag Wi-Fi-trinnet. Det kræver ikke en firmwareinstallation.
+- Appens Bluetooth-flow følger den installerede iPhone-version; en opdatering af websiden opdaterer ikke den installerede app.
 
 ### Forkert installation eller controller-id
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
   CapacitorBarcodeScanner,
@@ -11,7 +11,7 @@ import {
   ESPTransport,
   type ESPNetwork,
 } from '@general-galactic/capacitor-esp-idf-provisioning';
-import { IonAlert, IonButton, IonContent, IonIcon, IonInput, IonItem, IonLabel, IonLoading, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
+import { IonAlert, IonButton, IonContent, IonIcon, IonInput, IonInputPasswordToggle, IonItem, IonLabel, IonLoading, IonPage, IonSelect, IonSelectOption, useIonViewWillLeave } from '@ionic/react';
 import { bluetoothOutline, qrCodeOutline } from 'ionicons/icons';
 import { useHistory } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
@@ -27,6 +27,32 @@ function generateClaimToken(): string {
   return String(value[0] % 1_000_000).padStart(6, '0');
 }
 
+type BleSession = { deviceName: string; abort: AbortController };
+
+async function whileBleConnected<T>(session: BleSession, operation: () => Promise<T>): Promise<T> {
+  const { signal } = session.abort;
+  if (signal.aborted) throw new Error('Bluetooth session ended.');
+  // The native bridge may never settle an in-flight GATT call after link loss.
+  let onAbort: () => void = () => undefined;
+  try {
+    const disconnected = new Promise<never>((_, reject) => {
+      onAbort = () => reject(new Error('Bluetooth session ended.'));
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
+    return await Promise.race([operation(), disconnected]);
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
+
+async function disconnectBleDevice(deviceName: string) {
+  try {
+    await EspProvisioning.disconnect({ deviceName });
+  } catch {
+    console.warn('Could not close the native BLE provisioning session.');
+  }
+}
+
 export function OnboardingDiscoverPage() {
   const history = useHistory();
   const { context, isAdministrator } = useAccess();
@@ -37,14 +63,58 @@ export function OnboardingDiscoverPage() {
   const [displayName, setDisplayName] = useState(flow.displayName || 'Zmartify controller');
   const [domainId, setDomainId] = useState<number | undefined>(flow.selectedDomainId);
   const [siteId, setSiteId] = useState<number | undefined>(flow.selectedSiteId);
-  const [bleDeviceName, setBleDeviceName] = useState('');
+  const [connectedDevice, setConnectedDevice] = useState('');
+  const bleSessionRef = useRef<BleSession | null>(null);
+  const viewGeneration = useRef(0);
   const [networks, setNetworks] = useState<ESPNetwork[]>([]);
+  const [scanMessage, setScanMessage] = useState('');
   const [wifiSsid, setWifiSsid] = useState('');
   const [wifiPassword, setWifiPassword] = useState('');
   const [progressMessage, setProgressMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const nativePlatform = Capacitor.isNativePlatform();
+
+  const clearBleSession = useCallback(() => {
+    const session = bleSessionRef.current;
+    bleSessionRef.current = null;
+    session?.abort.abort();
+    setConnectedDevice('');
+    setNetworks([]);
+    setScanMessage('');
+    setWifiSsid('');
+    setWifiPassword('');
+    return session;
+  }, []);
+
+  const closeBleSession = useCallback(async () => {
+    const session = clearBleSession();
+    if (session) await disconnectBleDevice(session.deviceName);
+  }, [clearBleSession]);
+
+  useIonViewWillLeave(() => {
+    viewGeneration.current += 1;
+    void closeBleSession();
+  });
+
+  useEffect(() => {
+    if (!nativePlatform) return;
+    let disposed = false;
+    const listener = EspProvisioning.addListener('deviceDisconnected', (event: { deviceName?: string; peripheralName?: string }) => {
+      const disconnectedDevice = event.deviceName || event.peripheralName;
+      if (!disposed && disconnectedDevice && disconnectedDevice === bleSessionRef.current?.deviceName) {
+        clearBleSession();
+        setError('Bluetooth connection lost. Connect the controller again.');
+      }
+    });
+    void listener.catch(() => console.warn('Could not subscribe to BLE disconnection events.'));
+    return () => {
+      disposed = true;
+      viewGeneration.current += 1;
+      void listener.then((handle) => handle.remove()).catch(() => undefined);
+      void closeBleSession();
+    };
+  }, [clearBleSession, closeBleSession, nativePlatform]);
 
   const ownerSites = (context?.sites || []).filter((site) => isAdministrator || site.role === 'owner');
   const domains = Array.from(new Map(ownerSites.map((site) => [site.domain_id, {
@@ -113,12 +183,60 @@ export function OnboardingDiscoverPage() {
     }
   };
 
+  const scanWifi = async (session: BleSession) => {
+    setProgressMessage('Scanning Wi-Fi networks...');
+    setNetworks([]);
+    setScanMessage('');
+    setWifiSsid('');
+    setWifiPassword('');
+    try {
+      const scan = await whileBleConnected(session, () => EspProvisioning.scanWifiList({ deviceName: session.deviceName }));
+      if (bleSessionRef.current !== session) return;
+      const sortedNetworks = (scan.networks || []).filter((network) => network.ssid)
+        .sort((left, right) => right.rssi - left.rssi);
+      setNetworks(sortedNetworks);
+      setWifiSsid(sortedNetworks[0]?.ssid || '');
+      if (!sortedNetworks.length) setScanMessage('No Wi-Fi networks found. Scan again or enter the network name.');
+    } catch (e) {
+      if (bleSessionRef.current === session) {
+        setScanMessage(`Wi-Fi scan failed. Scan again or enter the network name. ${parseApiError(e)}`);
+      }
+    }
+  };
+
+  const rescanWifi = async () => {
+    const session = bleSessionRef.current;
+    if (!session) return;
+    setLoading(true);
+    setError('');
+    try {
+      await scanWifi(session);
+    } finally {
+      setLoading(false);
+      setProgressMessage('');
+    }
+  };
+
+  const disconnectBle = async () => {
+    setLoading(true);
+    setProgressMessage('Disconnecting Bluetooth...');
+    try {
+      await closeBleSession();
+    } finally {
+      setLoading(false);
+      setProgressMessage('');
+    }
+  };
+
   const connectBle = async () => {
+    const generation = viewGeneration.current;
+    let pendingDevice = '';
     try {
       setLoading(true);
       setError('');
       setProgressMessage('Looking for controller...');
       const identity = validateForm();
+      if (!identity.mac) throw new Error('Enter the Bluetooth controller MAC address or its full HVAC device ID.');
       if (Capacitor.getPlatform() === 'ios') {
         await EspProvisioning.checkStatus();
       }
@@ -130,25 +248,30 @@ export function OnboardingDiscoverPage() {
       if (!status.ble.supported || !status.ble.allowed || !status.ble.poweredOn) {
         throw new Error('Turn on Bluetooth and allow access for Zmartify HVAC.');
       }
-      const suffix = identity.mac.replace(/:/g, '').slice(-6);
+      const expectedName = `ZMART_${identity.mac.replace(/:/g, '').slice(-6)}`;
+      if (generation !== viewGeneration.current) return;
       const result = await EspProvisioning.searchESPDevices({
         devicePrefix: 'ZMART_',
         transport: ESPTransport.ble,
         security: ESPSecurity.secure,
       });
-      const device = result.devices?.find((candidate) => candidate.name.toUpperCase().endsWith(suffix));
-      if (!device) throw new Error('The controller was not found nearby. Check that it is powered and not already connected to Wi-Fi.');
+      if (generation !== viewGeneration.current) return;
+      const device = result.devices?.find((candidate) => candidate.name.toUpperCase() === expectedName);
+      if (!device) throw new Error(`${expectedName} was not found. Make sure the controller is powered on and in Bluetooth setup mode, then try again.`);
+      pendingDevice = device.name;
+      setProgressMessage('Connecting over Bluetooth...');
       const connection = await EspProvisioning.connect({ deviceName: device.name, proofOfPossession: pairingCode });
+      if (generation !== viewGeneration.current) return;
       if (!connection.connected) throw new Error('Could not authenticate the controller. Check the pairing code.');
-      setBleDeviceName(device.name);
-      setProgressMessage('Scanning Wi-Fi networks...');
-      const scan = await EspProvisioning.scanWifiList({ deviceName: device.name });
-      const sortedNetworks = [...(scan.networks || [])].sort((left, right) => right.rssi - left.rssi);
-      setNetworks(sortedNetworks);
-      setWifiSsid(sortedNetworks[0]?.ssid || '');
+      const session = { deviceName: device.name, abort: new AbortController() };
+      bleSessionRef.current = session;
+      setConnectedDevice(device.name);
+      pendingDevice = '';
+      await scanWifi(session);
     } catch (e) {
-      setError(parseApiError(e));
+      if (generation === viewGeneration.current) setError(parseApiError(e));
     } finally {
+      if (pendingDevice) await disconnectBleDevice(pendingDevice);
       setLoading(false);
       setProgressMessage('');
     }
@@ -178,15 +301,23 @@ export function OnboardingDiscoverPage() {
   };
 
   const provision = async () => {
-    if (!bleDeviceName || !wifiSsid) {
+    const session = bleSessionRef.current;
+    if (!session || !wifiSsid) {
       setError('Connect the controller and select a Wi-Fi network first.');
       return;
     }
+    const { deviceName } = session;
+    if (new TextEncoder().encode(wifiSsid).length > 32) {
+      setError('The Wi-Fi network name is too long.');
+      return;
+    }
+    const generation = viewGeneration.current;
+    let wifiConnected = false;
     try {
       setLoading(true);
       setError('');
       const identity = validateForm();
-      setProgressMessage('Preparing controller...');
+      setProgressMessage('Staging controller with Zmartify...');
       const result = await deviceApi.stageBootstrap({
         device_id: identity.deviceId,
         claim_token: claimToken,
@@ -196,31 +327,40 @@ export function OnboardingDiscoverPage() {
         mac: identity.mac || undefined,
         product_type: inferControllerProductType(identity.deviceId),
       });
+      if (bleSessionRef.current !== session) return;
       saveStagedFlow(identity, result);
-      const customData = await EspProvisioning.sendCustomDataString({
-        deviceName: bleDeviceName,
+      setProgressMessage('Sending claim over Bluetooth...');
+      const customData = await whileBleConnected(session, () => EspProvisioning.sendCustomDataString({
+        deviceName,
         path: 'zmartify-claim',
         dataString: claimToken,
-      });
+      }));
+      if (bleSessionRef.current !== session) return;
       if (!customData.success || customData.returnString?.replace(/\0/g, '') !== 'SUCCESS') {
         throw new Error('The controller rejected the onboarding claim.');
       }
       setProgressMessage('Connecting controller to Wi-Fi...');
-      const provisioned = await EspProvisioning.provision({
-        deviceName: bleDeviceName,
+      const provisioned = await whileBleConnected(session, () => EspProvisioning.provision({
+        deviceName,
         ssid: wifiSsid,
         passPhrase: wifiPassword,
-      });
+      }));
       if (!provisioned.success) {
         throw new Error(`The controller could not connect to "${wifiSsid}". Check the Wi-Fi password and try again.`);
       }
-      history.push('/app/onboarding/complete');
+      wifiConnected = true;
     } catch (e) {
-      setError(parseApiError(e));
+      if (generation === viewGeneration.current && bleSessionRef.current === session) {
+        setError(`${parseApiError(e)} Connect the controller again to retry.`);
+      }
     } finally {
-      await EspProvisioning.disconnect({ deviceName: bleDeviceName }).catch(() => undefined);
+      if (bleSessionRef.current === session) await closeBleSession();
       setLoading(false);
       setProgressMessage('');
+    }
+    if (wifiConnected && generation === viewGeneration.current) {
+      setError('');
+      history.push('/app/onboarding/complete');
     }
   };
 
@@ -242,7 +382,7 @@ export function OnboardingDiscoverPage() {
             <h2 className="text-lg font-semibold mt-1">Prepare controller</h2>
             <p className="text-sm text-muted mt-2">Scan the controller label and connect it directly to the local Wi-Fi network.</p>
             {nativePlatform ? (
-              <IonButton className="mt-3" expand="block" fill="outline" onClick={() => void scanFactoryLabel()} disabled={loading}>
+              <IonButton className="mt-3" expand="block" fill="outline" onClick={() => void scanFactoryLabel()} disabled={loading || Boolean(connectedDevice)}>
                 <IonIcon slot="start" icon={qrCodeOutline} />
                 Scan controller label
               </IonButton>
@@ -251,6 +391,7 @@ export function OnboardingDiscoverPage() {
               <IonLabel position="stacked">Controller MAC or device ID</IonLabel>
               <IonInput
                 value={controllerIdentity}
+                disabled={loading || Boolean(connectedDevice)}
                 onIonChange={(e) => setControllerIdentity(e.detail.value || '')}
                 placeholder="AA:BB:CC:DD:EE:FF"
               />
@@ -264,6 +405,7 @@ export function OnboardingDiscoverPage() {
                   ? setPairingCode(formatPairingCodeInput(e.detail.value || ''))
                   : undefined}
                 readonly={!nativePlatform}
+                disabled={loading || Boolean(connectedDevice)}
               />
             </IonItem>
             {!nativePlatform ? (
@@ -289,23 +431,41 @@ export function OnboardingDiscoverPage() {
                 {sites.map((site) => <IonSelectOption key={site.id} value={site.id}>{site.name}</IonSelectOption>)}
               </IonSelect>
             </IonItem>
-            {nativePlatform && !bleDeviceName ? (
+            {nativePlatform && !connectedDevice ? (
               <IonButton className="mt-4" expand="block" onClick={() => void connectBle()} disabled={loading}>
                 <IonIcon slot="start" icon={bluetoothOutline} />
                 Connect controller
               </IonButton>
             ) : null}
-            {nativePlatform && bleDeviceName ? (
+            {nativePlatform && connectedDevice ? (
               <>
-                <IonItem className="mt-3">
-                  <IonLabel position="stacked">Wi-Fi network</IonLabel>
-                  <IonSelect value={wifiSsid} onIonChange={(e) => setWifiSsid(String(e.detail.value || ''))}>
-                    {networks.map((network) => <IonSelectOption key={network.ssid} value={network.ssid}>{network.ssid}</IonSelectOption>)}
-                  </IonSelect>
-                </IonItem>
+                <p className="text-sm mt-3">Bluetooth connected: {connectedDevice}</p>
+                {scanMessage ? <p className="text-sm text-muted" role="status">{scanMessage}</p> : null}
+                <div className="flex flex-wrap gap-2">
+                  <IonButton fill="outline" onClick={() => void rescanWifi()} disabled={loading}>Scan Wi-Fi again</IonButton>
+                  <IonButton fill="outline" onClick={() => void disconnectBle()} disabled={loading}>Disconnect Bluetooth</IonButton>
+                </div>
+                {networks.length ? (
+                  <IonItem className="mt-3">
+                    <IonLabel position="stacked">Wi-Fi network</IonLabel>
+                    <IonSelect value={wifiSsid} onIonChange={(e) => {
+                      setWifiSsid(String(e.detail.value || ''));
+                      setWifiPassword('');
+                    }}>
+                      {networks.map((network) => <IonSelectOption key={network.ssid} value={network.ssid}>{network.ssid}</IonSelectOption>)}
+                    </IonSelect>
+                  </IonItem>
+                ) : (
+                  <IonItem className="mt-3">
+                    <IonLabel position="stacked">Wi-Fi network name</IonLabel>
+                    <IonInput value={wifiSsid} onIonChange={(e) => setWifiSsid(e.detail.value || '')} />
+                  </IonItem>
+                )}
                 <IonItem>
                   <IonLabel position="stacked">Wi-Fi password</IonLabel>
-                  <IonInput type="password" value={wifiPassword} onIonChange={(e) => setWifiPassword(e.detail.value || '')} />
+                  <IonInput type="password" value={wifiPassword} onIonChange={(e) => setWifiPassword(e.detail.value || '')}>
+                    <IonInputPasswordToggle slot="end" />
+                  </IonInput>
                 </IonItem>
                 <IonButton className="mt-4" expand="block" onClick={() => void provision()} disabled={loading || !wifiSsid}>
                   Connect to Wi-Fi
