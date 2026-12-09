@@ -40,8 +40,15 @@ def _floats_close(a: float | None, b: float | None, tolerance: float = 0.05) -> 
     return abs(float(a) - float(b)) <= tolerance
 
 
+_hvac_projection_schema_ready = False
+
+
 def _ensure_hvac_projection_schema(conn: Any) -> None:
     """Keep the thermostat-rooted projection available on existing edge DBs."""
+    global _hvac_projection_schema_ready
+    # Postgres: this runs on every zones request, so skip it once the schema is verified.
+    if _hvac_projection_schema_ready and get_database_backend() == "postgres":
+        return
     conn.execute(
         """CREATE TABLE IF NOT EXISTS hvac_controller_state (
             device_id INTEGER PRIMARY KEY, valid INTEGER, inlet_sensor_present INTEGER,
@@ -81,6 +88,7 @@ def _ensure_hvac_projection_schema(conn: Any) -> None:
         ):
             if column_name not in existing_columns:
                 conn.execute(sql)
+        _hvac_projection_schema_ready = True
     else:
         for sql in (
             "ALTER TABLE zone_state ADD COLUMN thermostat_element_id INTEGER",
