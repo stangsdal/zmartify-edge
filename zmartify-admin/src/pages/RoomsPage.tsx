@@ -320,7 +320,7 @@ export function RoomsPage() {
     loadRooms().catch(console.error);
     const refreshTimer = window.setInterval(() => {
       loadRooms().catch(console.error);
-    }, 5000);
+    }, 60000);
 
     return () => {
       cancelled = true;

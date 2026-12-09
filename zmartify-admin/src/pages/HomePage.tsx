@@ -75,7 +75,7 @@ export function HomePage() {
         cleanup = unsubscribe;
         refreshTimer = window.setInterval(() => {
           loadZones().catch(console.error);
-        }, 10000);
+        }, 60000);
       })
       .catch(console.error);
 

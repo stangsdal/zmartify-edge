@@ -41,6 +41,7 @@ def _floats_close(a: float | None, b: float | None, tolerance: float = 0.05) -> 
 
 
 _hvac_projection_schema_ready = False
+_default_metadata_ready_devices: set[str] = set()
 
 
 def _ensure_hvac_projection_schema(conn: Any) -> None:
@@ -743,8 +744,13 @@ def list_device_zones(
     optimistic_setpoint: bool = True,
     include_unmapped: bool = False,
 ) -> list[dict[str, Any]]:
-    ensure_default_zones(device_external_id)
-    ensure_default_channels(device_external_id)
+    # Postgres: default metadata rows are never deleted, so check them once per process.
+    postgres = get_database_backend() == "postgres"
+    if not postgres or device_external_id not in _default_metadata_ready_devices:
+        ensure_default_zones(device_external_id)
+        ensure_default_channels(device_external_id)
+        if postgres:
+            _default_metadata_ready_devices.add(device_external_id)
     with get_connection() as conn:
         _ensure_hvac_projection_schema(conn)
         device = _resolve_device(conn, device_external_id)

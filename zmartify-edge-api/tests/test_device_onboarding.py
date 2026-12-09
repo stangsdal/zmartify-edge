@@ -152,6 +152,49 @@ def test_outbound_bootstrap_claim_is_one_time(monkeypatch, tmp_path: Path):
     assert replay.status_code == 404
 
 
+def test_failed_bootstrap_config_keeps_claim_for_retry(monkeypatch, tmp_path: Path):
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+
+    domain = client.post("/domains", headers=headers, json={"slug": "house", "name": "House"})
+    site = client.post(f"/domains/{domain.json()['id']}/sites", headers=headers, json={"slug": "main", "name": "Main"})
+    client.post(
+        "/api/v2/devices/bootstrap/stage",
+        headers=headers,
+        json={
+            "device_id": "hvac-gateway-aabbccddeeff",
+            "claim_token": "123456",
+            "domain_id": domain.json()["id"],
+            "site_id": site.json()["id"],
+            "display_name": "Boiler Room Gateway",
+            "mac": "AA:BB:CC:DD:EE:FF",
+            "firmware_version": "1.2.3",
+        },
+    )
+
+    from app.registry import RegistryNotFoundError
+    import app.router_v2_device_bootstrap as bootstrap
+
+    def _missing_credentials(device_id: str):
+        raise RegistryNotFoundError("mqtt credentials missing")
+
+    real_credentials = bootstrap.get_device_mqtt_credentials
+    monkeypatch.setattr(bootstrap, "get_device_mqtt_credentials", _missing_credentials)
+    failed = client.post(
+        "/api/v2/device-bootstrap/config",
+        json={"device_id": "hvac-gateway-aabbccddeeff", "claim_token": "123456"},
+    )
+    assert failed.status_code == 404
+
+    monkeypatch.setattr(bootstrap, "get_device_mqtt_credentials", real_credentials)
+    retry = client.post(
+        "/api/v2/device-bootstrap/config",
+        json={"device_id": "hvac-gateway-aabbccddeeff", "claim_token": "123456"},
+    )
+    assert retry.status_code == 200
+    assert retry.json()["mqtt_password"]
+
+
 def test_reclaim_existing_device_rotates_credentials(monkeypatch, tmp_path: Path):
     client = _client(monkeypatch, tmp_path)
     headers = {"Authorization": "Bearer emergency-token"}

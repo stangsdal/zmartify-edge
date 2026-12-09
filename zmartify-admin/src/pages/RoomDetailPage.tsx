@@ -119,7 +119,7 @@ export function RoomDetailPage() {
     load().catch(console.error);
     const intervalId = window.setInterval(() => {
       load().catch(console.error);
-    }, 5000);
+    }, 60000);
 
     return () => {
       cancelled = true;

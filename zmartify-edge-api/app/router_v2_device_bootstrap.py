@@ -441,12 +441,11 @@ def create_device_bootstrap_v2_router() -> APIRouter:
                 raise HTTPException(status_code=status.HTTP_410_GONE, detail="bootstrap claim expired")
             if not secrets.compare_digest(str(row["claim_token_hash"]), _token_hash(payload.claim_token)):
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="invalid bootstrap claim")
-            conn.execute("DELETE FROM device_bootstrap_claims WHERE device_id = ?", (payload.device_id,))
 
         try:
             context = get_device_onboarding_context(payload.device_id)
             credentials = get_device_mqtt_credentials(payload.device_id)
-            return {
+            response = {
                 "device_admin_token": ensure_device_admin_token(payload.device_id),
                 "edge_url": _EDGE_URL,
                 "mqtt_uri": _MQTT_URI,
@@ -459,5 +458,10 @@ def create_device_bootstrap_v2_router() -> APIRouter:
             }
         except RegistryNotFoundError as exc:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+        # Consume the claim only after the credentials are built, so a failed poll can be retried.
+        with get_connection() as conn:
+            conn.execute("DELETE FROM device_bootstrap_claims WHERE device_id = ?", (payload.device_id,))
+        return response
 
     return router
