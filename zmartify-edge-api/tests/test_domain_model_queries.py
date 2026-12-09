@@ -77,3 +77,19 @@ def test_existing_postgres_hvac_projection_columns_skip_runtime_ddl(monkeypatch)
     domain_model._ensure_hvac_projection_schema(_PostgresConnection(sql_log))
 
     assert not any(sql.strip().startswith("ALTER TABLE zone_state") for sql in sql_log)
+
+
+def test_prune_history_is_throttled_per_device(monkeypatch):
+    sql_log: list[str] = []
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(domain_model.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(domain_model, "_last_history_prune", {})
+
+    conn = _FakeConnection(sql_log)
+    domain_model._prune_history(conn, device_pk_id=7)
+    domain_model._prune_history(conn, device_pk_id=7)
+    assert len(sql_log) == 4
+
+    clock["now"] += domain_model.HISTORY_PRUNE_INTERVAL_SECONDS
+    domain_model._prune_history(conn, device_pk_id=7)
+    assert len(sql_log) == 8

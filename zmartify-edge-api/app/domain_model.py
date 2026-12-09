@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import hashlib
 import os
+import time
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -605,19 +606,29 @@ def _history_retention_days() -> int:
         return 30
 
 
+HISTORY_PRUNE_INTERVAL_SECONDS = 3600.0
+_last_history_prune: dict[int | None, float] = {}
+
+
 def _prune_history(conn: Any, *, device_pk_id: int | None = None) -> None:
+    # Pruning runs inside ingest transactions; throttle it so every MQTT message does not issue DELETEs that block each other.
+    now_monotonic = time.monotonic()
+    last_pruned = _last_history_prune.get(device_pk_id)
+    if last_pruned is not None and now_monotonic - last_pruned < HISTORY_PRUNE_INTERVAL_SECONDS:
+        return
+
     cutoff = (datetime.now(UTC) - timedelta(days=_history_retention_days())).replace(microsecond=0).isoformat()
     if device_pk_id is None:
         conn.execute("DELETE FROM temperature_history WHERE created_at < ?", (cutoff,))
         conn.execute("DELETE FROM setpoint_history WHERE created_at < ?", (cutoff,))
         conn.execute("DELETE FROM demand_history WHERE created_at < ?", (cutoff,))
         conn.execute("DELETE FROM device_health_history WHERE created_at < ?", (cutoff,))
-        return
-
-    conn.execute("DELETE FROM temperature_history WHERE device_id = ? AND created_at < ?", (device_pk_id, cutoff))
-    conn.execute("DELETE FROM setpoint_history WHERE device_id = ? AND created_at < ?", (device_pk_id, cutoff))
-    conn.execute("DELETE FROM demand_history WHERE device_id = ? AND created_at < ?", (device_pk_id, cutoff))
-    conn.execute("DELETE FROM device_health_history WHERE device_id = ? AND created_at < ?", (device_pk_id, cutoff))
+    else:
+        conn.execute("DELETE FROM temperature_history WHERE device_id = ? AND created_at < ?", (device_pk_id, cutoff))
+        conn.execute("DELETE FROM setpoint_history WHERE device_id = ? AND created_at < ?", (device_pk_id, cutoff))
+        conn.execute("DELETE FROM demand_history WHERE device_id = ? AND created_at < ?", (device_pk_id, cutoff))
+        conn.execute("DELETE FROM device_health_history WHERE device_id = ? AND created_at < ?", (device_pk_id, cutoff))
+    _last_history_prune[device_pk_id] = now_monotonic
 
 
 def _parse_int_list_json(raw: str | None) -> list[int]:
