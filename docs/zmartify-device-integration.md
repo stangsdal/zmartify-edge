@@ -64,12 +64,13 @@ destinations.
 The AHC9000 firmware receives the six-digit claim code in ESPTouch V2 reserved
 data and presents it to the public bootstrap endpoint. The backend stores only
 its SHA-256 hash, binds it to the device ID, expires it after 10 minutes, and
-deletes it after use. The code is a short-lived installation credential, not a
+deletes it after the credentials response is built. The code is a short-lived installation credential, not a
 factory device-ownership secret; a future factory pairing secret would provide
 stronger possession proof.
 
-See [onboarding-ahc9000-esptouch-da.md](onboarding-ahc9000-esptouch-da.md) for
-the installer procedure.
+See [admin-firmware-provisionering-da.md](admin-firmware-provisionering-da.md) for
+the installer procedure and [onboarding-app-bruger-da.md](onboarding-app-bruger-da.md)
+for the app user procedure.
 
 Example discovery request:
 

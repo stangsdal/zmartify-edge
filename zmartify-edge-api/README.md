@@ -121,7 +121,9 @@ For outbound bootstrap, an owner, admin, or installer stages the device's
 six-digit claim token with `POST /api/v2/devices/bootstrap/stage`. The gateway
 then calls the public `POST /api/v2/device-bootstrap/config` endpoint. A valid
 claim returns Edge URL, device-admin token, and MQTT credentials once; the stored
-claim token is SHA-256 hashed, expires after 10 minutes, and is deleted on use.
+claim token is SHA-256 hashed, expires after 10 minutes, and is deleted only
+after the credentials response has been built. A failed response leaves the
+claim in place so the gateway can retry.
 
 For field OTA, stage an exact release from the server-side firmware catalog:
 

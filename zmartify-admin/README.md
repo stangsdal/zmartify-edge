@@ -53,6 +53,18 @@ Create a release archive after signing has been configured:
 npm run ios:build
 ```
 
+For TestFlight, bump `CURRENT_PROJECT_VERSION` in
+`ios/App/App.xcodeproj/project.pbxproj` (both build configurations) before
+archiving. `ios/ExportOptions.plist` uses `destination: export`, so
+`npm run ios:build` only produces an IPA. Upload it to App Store Connect with a
+temporary export plist that sets `destination: upload`, and remove that file
+afterwards. If `xcodebuild` reports CommandLineTools, run it with
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+
+The iOS app bundles the admin `dist` assets. Deploying the web `dist` does not
+update the installed iPhone app, so rebuild with `npm run build:native` and run
+`npx cap sync ios` before archiving.
+
 The native build uses relative asset paths and `https://api.zmartify.dk`. The
 normal `npm run build` command remains the web deployment build and keeps the
 `/app/` asset base.

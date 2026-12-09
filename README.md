@@ -28,7 +28,7 @@ This repository contains:
 	JSON contracts.
 - Controller fleet management, onboarding, online status, and catalog-only OTA
 	staging from the admin application.
-- AHC9000 firmware `0.3.54` and Nilan CTS602 firmware `0.3.7` in the public
+- AHC9000 firmware `0.3.63` and Nilan CTS602 firmware `0.3.7` in the public
 	firmware catalog, including immutable OTA and USB recovery artifacts.
 - Responsive Ionic application with explicit light/dark theme handling and
 	Capacitor packaging for iOS and Android.
@@ -370,6 +370,8 @@ docker compose run --rm --entrypoint bash edge-db-backup \
 - API implementation: zmartify-edge-api/main.py
 - Backend service notes: zmartify-edge-api/README.md
 - Device integration guide: docs/zmartify-device-integration.md
+- Onboarding guide for app users: docs/onboarding-app-bruger-da.md
+- Firmware provisioning guide for admins: docs/admin-firmware-provisionering-da.md
 
 ## Notes
 
