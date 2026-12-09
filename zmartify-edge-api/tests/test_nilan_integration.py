@@ -138,6 +138,8 @@ def test_canonical_nilan_v2_envelope_is_ingested(monkeypatch, tmp_path: Path):
     assert state["run_actual"] is True
     assert state["mode_actual"] == 3
     assert state["bypass_open"] is True
+    devices = client.get("/devices", headers=headers).json()
+    assert next(d for d in devices if d["device_id"] == device_id)["ahc_data"] is True
     assert state["bypass_close"] is False
     assert state["t1_intake_c"] == 8.5
     assert state["t7_inlet_c"] == 19.8

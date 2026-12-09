@@ -101,6 +101,16 @@ def _zone_id_for_command(device_id: str, command_id: str | None) -> int | None:
     return None
 
 
+def _sync_nilan_unit_status(device_id: str, nilan: dict[str, Any], *, source_timestamp: str | None) -> None:
+    if "controller_online" not in nilan:
+        return
+    upsert_hvac_controller_state(
+        device_id,
+        {"valid": nilan.get("controller_online")},
+        source_timestamp=source_timestamp,
+    )
+
+
 def ingest_mqtt_v2_reported_state(
     device_id: str,
     payload: dict[str, Any],
@@ -124,12 +134,7 @@ def ingest_mqtt_v2_reported_state(
         )
         source_timestamp = reported.get("source_timestamp") or _safe_source_timestamp(reported)
         state = upsert_nilan_state(device_id, reported, source_timestamp=source_timestamp)
-        if "controller_online" in reported:
-            upsert_hvac_controller_state(
-                device_id,
-                {"valid": reported.get("controller_online")},
-                source_timestamp=source_timestamp,
-            )
+        _sync_nilan_unit_status(device_id, reported, source_timestamp=source_timestamp)
         if publish_nilan_state_update_hook is not None:
             publish_nilan_state_update_hook(device_id, state)
         return {
@@ -178,11 +183,9 @@ def ingest_mqtt_v2_reported_state(
 
     nilan_result = None
     if nilan:
-        nilan_result = upsert_nilan_state(
-            device_id,
-            nilan,
-            source_timestamp=reported.get("source_timestamp") or _safe_source_timestamp(reported),
-        )
+        nilan_source_timestamp = reported.get("source_timestamp") or _safe_source_timestamp(reported)
+        nilan_result = upsert_nilan_state(device_id, nilan, source_timestamp=nilan_source_timestamp)
+        _sync_nilan_unit_status(device_id, nilan, source_timestamp=nilan_source_timestamp)
         if publish_nilan_state_update_hook is not None:
             publish_nilan_state_update_hook(device_id, nilan_result)
 
