@@ -24,7 +24,7 @@
       "device_id_patterns": [
         "nilan"
       ],
-      "latest": "0.4.0",
+      "latest": "0.4.1",
       "releases": "nilan/releases.json",
       "installer": "nilan/index.html",
       "manifest": "nilan/manifest.json",
