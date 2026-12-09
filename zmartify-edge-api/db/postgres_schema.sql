@@ -738,6 +738,8 @@ CREATE INDEX IF NOT EXISTS idx_event_log_created ON event_log(created_at);
 
 CREATE INDEX IF NOT EXISTS idx_event_log_device ON event_log(device_id, created_at);
 
+CREATE INDEX IF NOT EXISTS idx_event_log_device_zone_type ON event_log(device_id, zone_id, event_type, id DESC);
+
 CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, read, created_at);
 
 CREATE INDEX IF NOT EXISTS idx_temp_history_zone_created ON temperature_history(device_id, zone_id, created_at);
