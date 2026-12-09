@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inferControllerProductType, parseControllerIdentity, parseFactoryLabel } from '../utils/factoryLabel';
+import { bleNameForDeviceId, inferControllerProductType, parseControllerIdentity, parseFactoryLabel } from '../utils/factoryLabel';
 import { activeClaimToken } from '../utils/onboardingFlow';
 
 describe('onboarding claim code reuse', () => {
@@ -52,5 +52,11 @@ describe('factory onboarding label', () => {
       mac: '',
     });
     expect(inferControllerProductType('zmartify-irrigation-01')).toBe('irrigation');
+  });
+
+  it('derives the BLE name from the last three MAC bytes for NILAN and AHC9000 IDs', () => {
+    expect(bleNameForDeviceId('zmartify-hvac-nilan-aabbcc')).toBe('ZMART_AABBCC');
+    expect(bleNameForDeviceId('zmartify-hvac-ahc9000-aabbccddeeff')).toBe('ZMART_DDEEFF');
+    expect(bleNameForDeviceId('zmartify-irrigation-01')).toBeNull();
   });
 });

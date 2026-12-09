@@ -18,7 +18,7 @@ import { AppHeader } from '../components/AppHeader';
 import { deviceApi } from '../api/devices';
 import { activeClaimToken, onboardingFlow } from '../utils/onboardingFlow';
 import { parseApiError } from '../utils/apiError';
-import { formatPairingCodeInput, inferControllerProductType, parseControllerIdentity, parseFactoryLabel } from '../utils/factoryLabel';
+import { bleNameForDeviceId, formatPairingCodeInput, inferControllerProductType, parseControllerIdentity, parseFactoryLabel } from '../utils/factoryLabel';
 import { useAccess } from '../auth/AccessContext';
 
 function generateClaimToken(): string {
@@ -236,7 +236,8 @@ export function OnboardingDiscoverPage() {
       setError('');
       setProgressMessage('Looking for controller...');
       const identity = validateForm();
-      if (!identity.mac) throw new Error('Enter the Bluetooth controller MAC address or its full HVAC device ID.');
+      const expectedName = bleNameForDeviceId(identity.deviceId);
+      if (!expectedName) throw new Error('Enter the Bluetooth controller MAC address or its full HVAC device ID.');
       if (Capacitor.getPlatform() === 'ios') {
         await EspProvisioning.checkStatus();
       }
@@ -248,7 +249,6 @@ export function OnboardingDiscoverPage() {
       if (!status.ble.supported || !status.ble.allowed || !status.ble.poweredOn) {
         throw new Error('Turn on Bluetooth and allow access for Zmartify HVAC.');
       }
-      const expectedName = `ZMART_${identity.mac.replace(/:/g, '').slice(-6)}`;
       if (generation !== viewGeneration.current) return;
       const result = await EspProvisioning.searchESPDevices({
         devicePrefix: 'ZMART_',

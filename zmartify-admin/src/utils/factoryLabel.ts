@@ -26,6 +26,11 @@ export function parseControllerIdentity(value: string): { deviceId: string; mac:
   };
 }
 
+export function bleNameForDeviceId(deviceId: string): string | null {
+  const suffix = deviceId.trim().toLowerCase().match(/^zmartify-hvac-.*([0-9a-f]{6})$/)?.[1];
+  return suffix ? `ZMART_${suffix.toUpperCase()}` : null;
+}
+
 export function formatPairingCodeInput(value: string): string {
   const raw = value.toUpperCase().replace(/[^A-Z2-7]/g, '').slice(0, 16);
   return raw.match(/.{1,4}/g)?.join('-') || '';
