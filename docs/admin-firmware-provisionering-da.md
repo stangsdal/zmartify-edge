@@ -1,6 +1,6 @@
-# Firmware-provisionering af Zmartify AHC9000-controller (admin-manual)
+# Firmware-provisionering af Zmartify-controllere (admin-manual)
 
-Denne manual er til administratorer. Den beskriver, hvordan controllere får identitet, firmware og onboarding-oplysninger, før en app-bruger tilslutter dem til kundens Wi-Fi. App-brugerens trin står i [onboarding-app-bruger-da.md](onboarding-app-bruger-da.md).
+Denne manual er til administratorer. Den beskriver, hvordan controllere får identitet, firmware og onboarding-oplysninger, før en app-bruger tilslutter dem til kundens Wi-Fi. Den gælder både AHC9000- og NILAN-controllere, som deler samme onboarding- og OTA-kode. Forskelle er markeret med **NILAN:**. App-brugerens trin står i [onboarding-app-bruger-da.md](onboarding-app-bruger-da.md).
 
 Controlleren forbinder selv udgående til Zmartify. Der kræves ingen indgående firewallregel, lokal controller-URL eller forbindelse mellem Zmartify Edge og kundens LAN.
 
@@ -8,7 +8,7 @@ Controlleren forbinder selv udgående til Zmartify. Der kræves ingen indgående
 
 - Global administrator for fabriksdata og labels. Site owner eller administrator for onboarding på den valgte installation.
 - Adgang til `https://app.zmartify.dk`.
-- Firmware-repositoriet `zmartify-hvac-ahc9000` og ESP-IDF, hvis du skal bygge eller generere factory-data.
+- Firmware-repositorierne `zmartify-hvac-ahc9000` og/eller `zmartify-hvac-nilan` samt ESP-IDF, hvis du skal bygge eller generere factory-data.
 - Serverens `.env` skal indeholde `ZMART_EDGE_FACTORY_PAIRING_KEY` (mindst 32 tegn). Nøglen skal være den samme, som factory-NVS blev genereret med.
 - En computer med Chrome eller Edge og et USB-datakabel til USB-aflæsning og recovery.
 
@@ -16,7 +16,7 @@ Controlleren forbinder selv udgående til Zmartify. Der kræves ingen indgående
 
 Hver controller flashes med factory-NVS, som indeholder dens identitet og pairingkode.
 
-1. Generér factory-NVS med `scripts/generate_factory_nvs.py` i firmware-repositoriet. Scriptet læser `ZMART_EDGE_FACTORY_PAIRING_KEY`.
+1. Generér factory-NVS med `scripts/generate_factory_nvs.py` i firmware-repositoriet (`zmartify-hvac-ahc9000` eller `zmartify-hvac-nilan`). Scriptet læser `ZMART_EDGE_FACTORY_PAIRING_KEY`.
 2. Flash factory-NVS sammen med firmwaren. Controlleren skal have factory-NVS, ellers kan Bluetooth-onboarding ikke starte.
 3. Hent `labels.csv` under **Controllers → Fleet** som global administrator. Filen indeholder MAC-adresse og factory-pairingkode for hver controller.
 4. Udskriv labels til controllerne, så app-brugeren kan scanne dem.
@@ -57,7 +57,7 @@ Den offentlige firmwarekatalog er den eneste kilde til OTA og USB-recovery. Udgi
 Kort fortalt:
 
 1. Opdatér `CONFIG_APP_PROJECT_VER` i firmware-repositoriet og kør `./ops/build_firmware_release.sh`.
-2. Publicér udgivelsen i `zmartify-admin/public/firmware/ahc9000/`. Et allerede publiceret versionsnummer afvises.
+2. Publicér udgivelsen i `zmartify-admin/public/firmware/ahc9000/` (eller `nilan/`). Et allerede publiceret versionsnummer afvises.
 3. Kør `npm run firmware:validate` og `npm run build` i `zmartify-admin`.
 4. Stage den præcise version på controlleren fra admin-appen. Serveren bruger katalog-id og version, ikke en rå firmwareupload.
 
@@ -67,7 +67,7 @@ Controlleren henter selv firmwaren via sin egen OTA-poll. Serveren sender ikke e
 
 Brug USB-recovery, hvis LAN-nulstilling ikke er mulig, eller hvis factory-pairingkoden er væk.
 
-1. Åbn firmwarebiblioteket på `https://app.zmartify.dk/app/firmware/index.html` i Chrome eller Edge, og vælg Zmartify AHC9000.
+1. Åbn firmwarebiblioteket på `https://app.zmartify.dk/app/firmware/index.html` i Chrome eller Edge, og vælg Zmartify AHC9000 eller NILAN.
 2. Afbryd controllerens eksterne strøm. USB og terminalforsyning må ikke være tilsluttet samtidigt.
 3. Forbind controlleren til computeren med et USB-datakabel.
 4. Vælg **Læs controller-ID**, vælg controllerens USB-port, og kopiér MAC-adressen eller enheds-ID'et.
@@ -85,7 +85,9 @@ Gennemført onboarding kræver, at controlleren viser:
 - **Online: Yes**
 - **MQTT Connected: Yes**
 
-Hvis controlleren er online, men mangler zonedata, så tjek AHC9000/Modbus-forbindelsen. Det er ikke et onboarding-problem. Verificér data i denne rækkefølge: `/health`, `/debug/elements`, `/zones?extended=1` og seneste retained `state/reported`.
+Hvis controlleren er online, men mangler zonedata, så tjek AHC9000/Modbus-forbindelsen (eller NILAN-enheden for NILAN-controllere).
+
+**NILAN:** Device-id'et er `zmartify-hvac-nilan-<6 hex>` med tre MAC-bytes. Skrivende endpoints kræver Bearer-token og er kun aktive i udviklingsbuilds. Dev-diagnostik er slået fra i produktionsfirmwaren, og nulstillingsendpointet findes derfor ikke der. Det er ikke et onboarding-problem. Verificér data i denne rækkefølge: `/health`, `/debug/elements`, `/zones?extended=1` og seneste retained `state/reported`.
 
 ## Fejlfinding
 

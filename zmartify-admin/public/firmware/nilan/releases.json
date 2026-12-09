@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "0.4.0",
+      "published_at": "2026-12-09T11:10:56.025Z",
+      "ota": {
+        "path": "zmartify-hvac-nilan-0.4.0.bin",
+        "filename": "zmartify-hvac-nilan-0.4.0.bin",
+        "sha256": "7d8bc426670ee7f0e1c488a150d6bec2f3985a57344b7039a1826b3a3e4a85a8"
+      },
+      "recovery": {
+        "path": "zmartify-hvac-nilan-0.4.0.factory.bin",
+        "sha256": "da564748d0aa14e138636ee305fff3ae3b5abfe17d015eefee5eecfd9537e53b"
+      }
+    },
+    {
       "version": "0.3.8",
       "published_at": "2026-09-12T13:25:11.784Z",
       "ota": {
