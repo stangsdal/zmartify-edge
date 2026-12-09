@@ -122,11 +122,14 @@ def ingest_mqtt_v2_reported_state(
             source_timestamp=reported.get("source_timestamp") or _safe_source_timestamp(reported),
             last_error=None,
         )
-        state = upsert_nilan_state(
-            device_id,
-            reported,
-            source_timestamp=reported.get("source_timestamp") or _safe_source_timestamp(reported),
-        )
+        source_timestamp = reported.get("source_timestamp") or _safe_source_timestamp(reported)
+        state = upsert_nilan_state(device_id, reported, source_timestamp=source_timestamp)
+        if "controller_online" in reported:
+            upsert_hvac_controller_state(
+                device_id,
+                {"valid": reported.get("controller_online")},
+                source_timestamp=source_timestamp,
+            )
         if publish_nilan_state_update_hook is not None:
             publish_nilan_state_update_hook(device_id, state)
         return {

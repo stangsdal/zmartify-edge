@@ -62,7 +62,7 @@ const pageSize = 25;
 // Lamp labels and tooltips; the colour mapping itself lives in controllerFleet.ts.
 const controllerStatusLabels: Record<ControllerStatusTone, string> = {
   green: 'Online',
-  orange: 'No AHC data',
+  orange: 'No unit data',
   yellow: 'No MQTT',
   red: 'Offline',
   white: 'Ready for onboarding',

@@ -56,6 +56,41 @@ def test_nilan_state_is_ingested_and_readable(monkeypatch, tmp_path: Path):
     assert state.json()["co2_ppm"] is None
 
 
+def test_nilan_controller_online_sets_unit_data_flag(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("ZMART_EDGE_DB_PATH", str(tmp_path / "nilan.sqlite"))
+    monkeypatch.setenv("ZMART_EDGE_ENABLE_EMERGENCY_TOKEN", "1")
+    monkeypatch.setenv("ADMIN_API_TOKEN", "emergency-token")
+    from app.db import initialize_database
+    from app.auth import ensure_bootstrap_owner
+    initialize_database()
+    ensure_bootstrap_owner()
+    from main import app
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer emergency-token"}
+    domain = client.post("/domains", headers=headers, json={"slug": "nilan-flag", "name": "Nilan"}).json()
+    site = client.post(f"/domains/{domain['id']}/sites", headers=headers, json={"slug": "home", "name": "Home"}).json()
+    device_id = "zmartify-hvac-nilan-ddeeff"
+    assert client.post("/devices", headers=headers, json={"device_id": device_id, "display_name": "Comfort 302"}).status_code == 201
+    assert client.post(f"/devices/{device_id}/assign-site", headers=headers, json={"site_id": site["id"]}).status_code == 200
+
+    def ingest(payload: dict) -> None:
+        response = client.post(
+            f"/api/v2/devices/{device_id}/ingest/mqtt/reported-state",
+            headers=headers,
+            json={"device_id": device_id, "online": True, "ventilation_level": 1, "status": "fresh", **payload},
+        )
+        assert response.status_code == 200
+
+    def unit_data_flag() -> object:
+        devices = client.get("/devices", headers=headers).json()
+        return next(d for d in devices if d["device_id"] == device_id)["ahc_data"]
+
+    ingest({"controller_online": False})
+    assert unit_data_flag() is False
+    ingest({"controller_online": True})
+    assert unit_data_flag() is True
+
+
 def test_canonical_nilan_v2_envelope_is_ingested(monkeypatch, tmp_path: Path):
     client = _client(monkeypatch, tmp_path)
     headers = {"Authorization": "Bearer emergency-token"}
