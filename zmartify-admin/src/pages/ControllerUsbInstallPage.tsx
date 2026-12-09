@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useHistory, useParams } from 'react-router-dom';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import { IonButton, IonContent, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
 import { ESPLoader, Transport } from 'esptool-js';
 import { AppHeader } from '../components/AppHeader';
@@ -51,9 +51,10 @@ async function verifyFactoryNvs(nvs: FactoryNvsExport): Promise<string> {
 export function ControllerUsbInstallPage() {
   const { id } = useParams<{ id: string }>();
   const history = useHistory();
+  const location = useLocation();
   const deviceId = decodeURIComponent(id);
   const isNewController = deviceId === 'new';
-  const [family, setFamily] = useState<FirmwareFamily>('ahc9000');
+  const [family, setFamily] = useState<FirmwareFamily>(() => (new URLSearchParams(location.search).get('family') === 'nilan' ? 'nilan' : 'ahc9000'));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');

@@ -9,13 +9,11 @@ import {
   IonIcon,
   IonInput,
   IonItem,
-  IonLabel,
   IonLoading,
   IonModal,
   IonPage,
   IonSearchbar,
-  IonSegment,
-  IonSegmentButton,
+  IonActionSheet,
   IonSelect,
   IonSelectOption,
   IonSpinner,
@@ -51,8 +49,6 @@ import {
 type ControllersPageProps = {
   canManageFleet: boolean;
 };
-
-type ControllerView = 'fleet' | 'setup';
 
 type BulkDeployResult = {
   deviceId: string;
@@ -182,7 +178,7 @@ function ControllerFirmwarePanel({ device, releases }: { device: Device; release
 
 export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   const history = useHistory();
-  const [view, setView] = useState<ControllerView>(canManageFleet ? 'fleet' : 'setup');
+  const [showAddMenu, setShowAddMenu] = useState(false);
   const [devices, setDevices] = useState<Device[]>([]);
   const [releases, setReleases] = useState<FirmwareCatalogRelease[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState('');
@@ -206,20 +202,27 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   const [lanIp, setLanIp] = useState('');
   const [lanCode, setLanCode] = useState('');
 
-  const fetchDevices = async () => {
+  const fetchDevices = async (options: { silent?: boolean } = {}) => {
     if (!canManageFleet) return;
     try {
-      setLoading(true);
+      if (!options.silent) setLoading(true);
       setError('');
       setDevices(await deviceApi.list());
     } catch (errorValue) {
       setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
     } finally {
-      setLoading(false);
+      if (!options.silent) setLoading(false);
     }
   };
 
   useEffect(() => { void fetchDevices(); }, [canManageFleet]);
+  useEffect(() => {
+    if (!canManageFleet) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void fetchDevices({ silent: true });
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [canManageFleet]);
   useEffect(() => {
     if (!canManageFleet || !selectedDeviceId) {
       setLabelStatus(null);
@@ -422,12 +425,19 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
         />
 
         <div className="controllers-workspace">
-          <IonSegment value={view} onIonChange={(event) => setView(event.detail.value as ControllerView)}>
-            {canManageFleet ? <IonSegmentButton value="fleet"><IonLabel>Fleet</IonLabel></IonSegmentButton> : null}
-            <IonSegmentButton value="setup"><IonLabel>Add controller</IonLabel></IonSegmentButton>
-          </IonSegment>
+          {notice ? <p className="controller-message controller-message--success">{notice}</p> : null}
+          {canManageFleet ? (
+            <div className="controller-actions">
+              <IonButton onClick={() => setShowAddMenu(true)}>
+                <IonIcon slot="start" icon={addOutline} /> Add controller
+              </IonButton>
+              {Capacitor.isNativePlatform() ? (
+                <IonButton fill="outline" color="danger" onClick={() => setShowLanReset(true)}>Reset controller on LAN</IonButton>
+              ) : null}
+            </div>
+          ) : null}
 
-          {view === 'fleet' && canManageFleet ? (
+          {canManageFleet ? (
             <>
               <section className="controller-summary">
                 <div><span>Controllers</span><strong>{devices.length}</strong></div>
@@ -566,39 +576,18 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
               </div>
             </>
           ) : null}
-
-          {view === 'setup' ? (
-            <>
-              {notice ? <p className="controller-message controller-message--success">{notice}</p> : null}
-            <div className="controller-setup-grid">
-              <section className="controller-setup-primary">
-                <p className="controller-eyebrow">New controller</p>
-                <h2>Install a new controller</h2>
-                <p className="controller-muted">Connect the controller by USB. The MAC is read from the chip, a label code is assigned and the controller is registered. Then onboard it in the iPhone app over Bluetooth.</p>
-                <IonButton onClick={() => history.push('/app/devices/new/usb-install')}>
-                  <IonIcon slot="start" icon={addOutline} /> New controller via USB
-                </IonButton>
-              </section>
-              <section className="controller-setup-secondary">
-                <p className="controller-eyebrow">Network onboarding</p>
-                <h2>Connect a controller</h2>
-                <p className="controller-muted">Discover a controller on the local network, claim it and assign it to a site.</p>
-                <IonButton fill="outline" onClick={() => history.push('/app/onboarding/discover')}>
-                  <IonIcon slot="start" icon={addOutline} /> Start onboarding
-                </IonButton>
-              </section>
-              {Capacitor.isNativePlatform() ? (
-                <section className="controller-setup-secondary">
-                  <p className="controller-eyebrow">LAN recovery</p>
-                  <h2>Reset controller for a new Wi-Fi or house</h2>
-                  <p className="controller-muted">Requires the controller on the same network. Clears Wi-Fi and onboarding, then the controller accepts Bluetooth setup.</p>
-                  <IonButton fill="outline" color="danger" onClick={() => setShowLanReset(true)}>Reset controller</IonButton>
-                </section>
-              ) : null}
-            </div>
-            </>
-          ) : null}
         </div>
+        <IonActionSheet
+          isOpen={showAddMenu}
+          onDidDismiss={() => setShowAddMenu(false)}
+          header="Add controller"
+          buttons={[
+            { text: 'NILAN (USB installation)', handler: () => history.push('/app/devices/new/usb-install?family=nilan') },
+            { text: 'AHC9000 (USB installation)', handler: () => history.push('/app/devices/new/usb-install?family=ahc9000') },
+            { text: 'Controller on the LAN (network onboarding)', handler: () => history.push('/app/onboarding/discover') },
+            { text: 'Cancel', role: 'cancel' },
+          ]}
+        />
       </IonContent>
     </IonPage>
   );

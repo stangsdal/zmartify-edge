@@ -25,6 +25,8 @@ Hvis labels-download giver `503: factory pairing export is not configured`, mang
 
 ## 2. Læs controllerens identitet via USB
 
+Start fra **Controllers → Add controller** (kun for fleet managers) og vælg NILAN eller AHC9000. USB-installationen åbnes da med den rigtige controllertype valgt. Vælg LAN-onboarding for en controller, der allerede findes på netværket.
+
 1. Åbn `https://app.zmartify.dk/app/firmware/ahc9000/index.html` i Chrome eller Edge.
 2. Afbryd controllerens eksterne strøm. USB og terminalforsyning må ikke være tilsluttet samtidigt.
 3. Forbind controllerens USB-C-port direkte til computeren med et USB-datakabel.
