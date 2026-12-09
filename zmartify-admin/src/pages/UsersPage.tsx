@@ -357,8 +357,7 @@ export function UsersPage() {
               <p>This user has no site memberships.</p>
             ) : siteMemberships.map((membership) => (
               <IonItem key={membership.id}>
-                <IonLabel position="stacked">{membership.siteName}</IonLabel>
-                <IonSelect value={membership.role} interface="popover" onIonChange={(event) => void updateSiteRole(membership, String(event.detail.value))}>
+                <IonSelect label={membership.siteName} labelPlacement="stacked" value={membership.role} interface="popover" onIonChange={(event) => void updateSiteRole(membership, String(event.detail.value))}>
                   <IonSelectOption value="owner">Owner</IonSelectOption>
                   <IonSelectOption value="user">User</IonSelectOption>
                   <IonSelectOption value="viewer">Viewer</IonSelectOption>
@@ -376,9 +375,9 @@ export function UsersPage() {
           </IonHeader>
           <IonContent className="ion-padding">
             <div className="profile-contact-fields">
-              <IonItem><IonLabel position="stacked">Display name</IonLabel><IonInput autocomplete="name" value={profileEditName} onIonInput={(event) => setProfileEditName(event.detail.value || '')} /></IonItem>
-              <IonItem><IonLabel position="stacked">Email</IonLabel><IonInput type="email" autocomplete="email" value={profileEditEmail} onIonInput={(event) => setProfileEditEmail(event.detail.value || '')} /></IonItem>
-              <IonItem><IonLabel position="stacked">Phone</IonLabel><IonInput type="tel" autocomplete="tel" value={profileEditPhone} onIonInput={(event) => setProfileEditPhone(event.detail.value || '')} /></IonItem>
+              <IonItem><IonInput label="Display name" labelPlacement="stacked" autocomplete="name" value={profileEditName} onIonInput={(event) => setProfileEditName(event.detail.value || '')} /></IonItem>
+              <IonItem><IonInput label="Email" labelPlacement="stacked" type="email" autocomplete="email" value={profileEditEmail} onIonInput={(event) => setProfileEditEmail(event.detail.value || '')} /></IonItem>
+              <IonItem><IonInput label="Phone" labelPlacement="stacked" type="tel" autocomplete="tel" value={profileEditPhone} onIonInput={(event) => setProfileEditPhone(event.detail.value || '')} /></IonItem>
             </div>
             <IonButton className="ion-margin-top" disabled={!profileEditName.trim()} onClick={() => { void saveProfile(); }}>Save information</IonButton>
           </IonContent>
@@ -495,12 +494,12 @@ export function UsersPage() {
               <IonCardContent>
                 <h2>Create user</h2>
                 <div className="user-create-fields">
-                  <IonItem><IonLabel position="stacked">Username</IonLabel><IonInput value={username} onIonChange={(event) => setUsername(event.detail.value || '')} /></IonItem>
-                  <IonItem><IonLabel position="stacked">Display name</IonLabel><IonInput value={displayName} onIonChange={(event) => setDisplayName(event.detail.value || '')} /></IonItem>
-                  <IonItem><IonLabel position="stacked">Email</IonLabel><IonInput type="email" autocomplete="email" value={email} onIonChange={(event) => setEmail(event.detail.value || '')} /></IonItem>
-                  <IonItem><IonLabel position="stacked">Phone</IonLabel><IonInput type="tel" autocomplete="tel" value={phone} onIonChange={(event) => setPhone(event.detail.value || '')} /></IonItem>
-                  <IonItem><IonLabel position="stacked">Password (min 12)</IonLabel><IonInput type="password" value={password} onIonChange={(event) => setPassword(event.detail.value || '')} /></IonItem>
-                  <IonItem><IonLabel position="stacked">Roles</IonLabel><IonSelect value={roles} multiple onIonChange={(event) => setRoles((event.detail.value as string[]) || [])} interface="popover">{roleOptions.map((role) => <IonSelectOption key={role} value={role}>{role}</IonSelectOption>)}</IonSelect></IonItem>
+                  <IonItem><IonInput label="Username" labelPlacement="stacked" value={username} onIonChange={(event) => setUsername(event.detail.value || '')} /></IonItem>
+                  <IonItem><IonInput label="Display name" labelPlacement="stacked" value={displayName} onIonChange={(event) => setDisplayName(event.detail.value || '')} /></IonItem>
+                  <IonItem><IonInput label="Email" labelPlacement="stacked" type="email" autocomplete="email" value={email} onIonChange={(event) => setEmail(event.detail.value || '')} /></IonItem>
+                  <IonItem><IonInput label="Phone" labelPlacement="stacked" type="tel" autocomplete="tel" value={phone} onIonChange={(event) => setPhone(event.detail.value || '')} /></IonItem>
+                  <IonItem><IonInput label="Password (min 12)" labelPlacement="stacked" type="password" value={password} onIonChange={(event) => setPassword(event.detail.value || '')} /></IonItem>
+                  <IonItem><IonSelect label="Roles" labelPlacement="stacked" value={roles} multiple onIonChange={(event) => setRoles((event.detail.value as string[]) || [])} interface="popover">{roleOptions.map((role) => <IonSelectOption key={role} value={role}>{role}</IonSelectOption>)}</IonSelect></IonItem>
                 </div>
                 <IonButton className="ion-margin-top" onClick={() => { void create(); }} disabled={!username.trim() || !displayName.trim() || password.length < 12}>Create user</IonButton>
               </IonCardContent>

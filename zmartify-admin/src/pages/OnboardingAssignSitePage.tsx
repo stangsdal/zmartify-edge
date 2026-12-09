@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IonButton, IonContent, IonItem, IonLabel, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
+import { IonButton, IonContent, IonItem, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { domainApi } from '../api/domains';
 import { siteApi } from '../api/sites';
@@ -119,8 +119,7 @@ export function OnboardingAssignSitePage() {
             ) : null}
 
             <IonItem className="mt-3">
-              <IonLabel position="stacked">Domain</IonLabel>
-              <IonSelect value={domainId} onIonChange={(e) => setDomainId(Number(e.detail.value))}>
+              <IonSelect label="Domain" labelPlacement="stacked" value={domainId} onIonChange={(e) => setDomainId(Number(e.detail.value))}>
                 {domains.map((domain) => (
                   <IonSelectOption key={domain.id} value={domain.id}>
                     {domain.name}
@@ -130,8 +129,7 @@ export function OnboardingAssignSitePage() {
             </IonItem>
 
             <IonItem>
-              <IonLabel position="stacked">Site</IonLabel>
-              <IonSelect value={siteId} onIonChange={(e) => setSiteId(Number(e.detail.value))}>
+              <IonSelect label="Site" labelPlacement="stacked" value={siteId} onIonChange={(e) => setSiteId(Number(e.detail.value))}>
                 {sites.map((site) => (
                   <IonSelectOption key={site.id} value={site.id}>
                     {site.name}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IonButton, IonContent, IonInput, IonItem, IonLabel, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
+import { IonButton, IonContent, IonInput, IonItem, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
 import { domainApi } from '../api/domains';
@@ -108,16 +108,13 @@ export function OnboardingClaimPage() {
             ) : null}
 
             <IonItem className="mt-3">
-              <IonLabel position="stacked">Claim token</IonLabel>
-              <IonInput value={claimToken} onIonChange={(e) => setClaimToken(e.detail.value || '')} />
+              <IonInput label="Claim token" labelPlacement="stacked" value={claimToken} onIonChange={(e) => setClaimToken(e.detail.value || '')} />
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">Display name</IonLabel>
-              <IonInput value={displayName} onIonChange={(e) => setDisplayName(e.detail.value || '')} />
+              <IonInput label="Display name" labelPlacement="stacked" value={displayName} onIonChange={(e) => setDisplayName(e.detail.value || '')} />
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">Domain</IonLabel>
-              <IonSelect value={domainId} onIonChange={(e) => setDomainId(Number(e.detail.value))}>
+              <IonSelect label="Domain" labelPlacement="stacked" value={domainId} onIonChange={(e) => setDomainId(Number(e.detail.value))}>
                 {domains.map((domain) => (
                   <IonSelectOption key={domain.id} value={domain.id}>
                     {domain.name}
@@ -126,8 +123,7 @@ export function OnboardingClaimPage() {
               </IonSelect>
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">Site</IonLabel>
-              <IonSelect value={siteId} onIonChange={(e) => setSiteId(Number(e.detail.value))}>
+              <IonSelect label="Site" labelPlacement="stacked" value={siteId} onIonChange={(e) => setSiteId(Number(e.detail.value))}>
                 {sites.map((site) => (
                   <IonSelectOption key={site.id} value={site.id}>
                     {site.name}

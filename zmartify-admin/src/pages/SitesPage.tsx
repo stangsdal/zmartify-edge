@@ -7,7 +7,6 @@ import {
   IonAlert,
   IonItem,
   IonInput,
-  IonLabel,
   IonSelect,
   IonSelectOption,
 } from '@ionic/react';
@@ -347,44 +346,42 @@ export function SitesPage() {
             <section className="rounded-2xl app-surface p-4 shadow-soft border border-slate-100">
               <h2 className="text-lg font-semibold mb-2">Create site</h2>
               <IonItem>
-                <IonLabel position="stacked">Domain</IonLabel>
-                <select
+                <IonSelect
+                  label="Domain"
+                  labelPlacement="stacked"
                   value={selectedDomainId}
-                  onChange={(e) => setSelectedDomainId(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px',
-                    borderRadius: '4px',
-                    border: '1px solid #ccc',
-                  }}
+                  onIonChange={(e) => setSelectedDomainId(String(e.detail.value ?? ''))}
                 >
-                  <option value="">Select a domain...</option>
+                  <IonSelectOption value="">Select a domain...</IonSelectOption>
                   {domains.map((domain) => (
-                    <option key={domain.id} value={domain.id}>
+                    <IonSelectOption key={domain.id} value={String(domain.id)}>
                       {domain.name}
-                    </option>
+                    </IonSelectOption>
                   ))}
-                </select>
+                </IonSelect>
               </IonItem>
               <IonItem>
-                <IonLabel position="stacked">Slug</IonLabel>
                 <IonInput
+                  label="Slug"
+                  labelPlacement="stacked"
                   value={newSiteSlug}
                   onIonChange={(e) => setNewSiteSlug(e.detail.value || '')}
                   placeholder="e.g., main-floor"
                 />
               </IonItem>
               <IonItem>
-                <IonLabel position="stacked">Name</IonLabel>
                 <IonInput
+                  label="Name"
+                  labelPlacement="stacked"
                   value={newSiteName}
                   onIonChange={(e) => setNewSiteName(e.detail.value || '')}
                   placeholder="e.g., Main Floor"
                 />
               </IonItem>
               <IonItem>
-                <IonLabel position="stacked">Address</IonLabel>
                 <IonInput
+                  label="Address"
+                  labelPlacement="stacked"
                   value={newSiteAddress}
                   onIonChange={(e) => {
                     setNewSiteAddress(e.detail.value || '');
@@ -455,8 +452,9 @@ export function SitesPage() {
                     {locationStatus[String(site.id)] ? <span className="text-xs normal-case text-emerald-700">{locationStatus[String(site.id)]}</span> : null}
                   </div>
                   <IonItem className="ion-no-padding mt-3">
-                    <IonLabel position="stacked">Owners</IonLabel>
                     <IonSelect
+                      label="Owners"
+                      labelPlacement="stacked"
                       value={ownerSelections[site.id] || []}
                       multiple
                       interface="popover"

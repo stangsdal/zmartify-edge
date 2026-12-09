@@ -382,3 +382,17 @@ def test_provision_by_mac_creates_mac_suffix_device_idempotently(monkeypatch, tm
 
     invalid = client.post("/api/v2/devices/bootstrap/provision", headers=headers, json={"mac": "28:84:85:55:05"})
     assert invalid.status_code == 400
+
+
+def test_provision_nilan_uses_last_three_mac_bytes_like_firmware(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("ZMART_EDGE_FACTORY_PAIRING_KEY", "test-factory-pairing-key-with-at-least-32-bytes")
+    client = _client(monkeypatch, tmp_path)
+    headers = {"Authorization": "Bearer emergency-token"}
+
+    response = client.post(
+        "/api/v2/devices/bootstrap/provision",
+        headers=headers,
+        json={"mac": "28:84:85:55:05:e8", "device_family": "nilan"},
+    )
+    assert response.status_code == 200
+    assert response.json()["device_id"] == "zmartify-hvac-nilan-5505e8"

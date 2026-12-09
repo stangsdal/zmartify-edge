@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IonButton, IonInput, IonItem, IonLabel } from '@ionic/react';
+import { IonButton, IonInput, IonItem } from '@ionic/react';
 import { SiteDeviceQuota, deviceClaimLinksApi } from '../api/deviceClaimLinks';
 
 type DeviceClaimLinksPanelProps = {
@@ -84,8 +84,7 @@ export function DeviceClaimLinksPanel({ siteId, isAdministrator }: DeviceClaimLi
       {isAdministrator ? (
         <>
           <IonItem>
-            <IonLabel position="stacked">Controller quota for this site</IonLabel>
-            <IonInput type="number" min="0" value={quotaInput} onIonChange={(event) => setQuotaInput(event.detail.value || '')} />
+            <IonInput label="Controller quota for this site" labelPlacement="stacked" type="number" min="0" value={quotaInput} onIonChange={(event) => setQuotaInput(event.detail.value || '')} />
           </IonItem>
           <IonButton className="ion-margin-top" onClick={() => void saveQuota()} disabled={busy}>Save quota</IonButton>
         </>
@@ -95,12 +94,10 @@ export function DeviceClaimLinksPanel({ siteId, isAdministrator }: DeviceClaimLi
         <>
           <p className="text-sm text-muted mt-4">Send a one-time link so the site owner can claim a controller they have flashed themselves.</p>
           <IonItem>
-            <IonLabel position="stacked">Recipient email</IonLabel>
-            <IonInput type="email" placeholder="name@example.com" value={recipientEmail} onIonChange={(event) => setRecipientEmail(event.detail.value || '')} />
+            <IonInput label="Recipient email" labelPlacement="stacked" type="email" placeholder="name@example.com" value={recipientEmail} onIonChange={(event) => setRecipientEmail(event.detail.value || '')} />
           </IonItem>
           <IonItem>
-            <IonLabel position="stacked">Controllers this link may add</IonLabel>
-            <IonInput type="number" min="1" max={String(quota.available_slots)} value={maxDevices} onIonChange={(event) => setMaxDevices(event.detail.value || '')} />
+            <IonInput label="Controllers this link may add" labelPlacement="stacked" type="number" min="1" max={String(quota.available_slots)} value={maxDevices} onIonChange={(event) => setMaxDevices(event.detail.value || '')} />
           </IonItem>
           <IonButton className="ion-margin-top" onClick={() => void sendLink()} disabled={busy || !recipientEmail.trim()}>Send link</IonButton>
         </>

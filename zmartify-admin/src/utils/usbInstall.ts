@@ -26,6 +26,12 @@ export function arrayBufferToBinaryString(buffer: ArrayBuffer): string {
   return binary;
 }
 
+export type FirmwareFamily = 'ahc9000' | 'nilan';
+
+export function firmwareFamilyFromDeviceId(deviceId: string): FirmwareFamily {
+  return deviceId.toLowerCase().includes('nilan') ? 'nilan' : 'ahc9000';
+}
+
 export function latestRecoveryRelease(releases: FirmwareReleaseEntry[]): FirmwareReleaseEntry {
   const release = releases.find((entry) => entry.recovery?.path);
   if (!release) {

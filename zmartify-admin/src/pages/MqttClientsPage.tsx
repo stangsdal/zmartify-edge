@@ -8,6 +8,8 @@ import {
   IonList,
   IonItem,
   IonLabel,
+  IonSelect,
+  IonSelectOption,
   IonButton,
   IonCard,
   IonCardContent,
@@ -204,24 +206,19 @@ export function MqttClientsPage() {
           <IonCard className="ion-margin-bottom">
             <IonCardContent>
               <IonItem>
-                <IonLabel position="stacked">Domain</IonLabel>
-                <select
+                <IonSelect
+                  label="Domain"
+                  labelPlacement="stacked"
                   value={selectedDomainId}
-                  onChange={(e) => setSelectedDomainId(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px',
-                    borderRadius: '4px',
-                    border: '1px solid #ccc',
-                  }}
+                  onIonChange={(e) => setSelectedDomainId(String(e.detail.value ?? ''))}
                 >
-                  <option value="">Select a domain...</option>
+                  <IonSelectOption value="">Select a domain...</IonSelectOption>
                   {domains.map((domain) => (
-                    <option key={domain.id} value={domain.id}>
+                    <IonSelectOption key={domain.id} value={String(domain.id)}>
                       {domain.name} ({domain.slug})
-                    </option>
+                    </IonSelectOption>
                   ))}
-                </select>
+                </IonSelect>
               </IonItem>
               <div style={{ marginTop: '16px', display: 'flex', gap: '8px' }}>
                 <IonButton expand="block" onClick={handleCreateHomeyClient}>

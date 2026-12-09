@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { FirmwareFamily } from '../utils/usbInstall';
 import {
   Device,
   DeviceClaimRequest,
@@ -36,8 +37,8 @@ export const deviceApi = {
   exportFactoryLabels: (): Promise<string> =>
     apiClient.get('/api/v2/devices/bootstrap/labels.csv'),
 
-  provisionFactoryDevice: (mac: string): Promise<FactoryNvsExport & { created: boolean }> =>
-    apiClient.post('/api/v2/devices/bootstrap/provision', { mac }),
+  provisionFactoryDevice: (mac: string, deviceFamily: FirmwareFamily): Promise<FactoryNvsExport & { created: boolean }> =>
+    apiClient.post('/api/v2/devices/bootstrap/provision', { mac, device_family: deviceFamily }),
 
   getFactoryNvs: (deviceId: string): Promise<FactoryNvsExport> =>
     apiClient.get(`/api/v2/devices/${encodeURIComponent(deviceId)}/bootstrap/factory-nvs`),

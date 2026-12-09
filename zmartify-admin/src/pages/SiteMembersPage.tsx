@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IonButton, IonContent, IonInput, IonItem, IonLabel, IonLoading, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
+import { IonButton, IonContent, IonInput, IonItem, IonLoading, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
 import { AppHeader } from '../components/AppHeader';
 import { PageSubNav, sitesHubNav } from '../components/PageSubNav';
 import { useAccess } from '../auth/AccessContext';
@@ -137,8 +137,7 @@ export function SiteMembersPage() {
           {manageableSites.length > 0 ? (
             <>
               <IonItem>
-                <IonLabel position="stacked">Site</IonLabel>
-                <IonSelect value={siteId} interface="popover" onIonChange={(event) => selectSite(Number(event.detail.value))}>
+                <IonSelect label="Site" labelPlacement="stacked" value={siteId} interface="popover" onIonChange={(event) => selectSite(Number(event.detail.value))}>
                   {manageableSites.map((site) => <IonSelectOption key={site.id} value={site.id}>{site.name}</IonSelectOption>)}
                 </IonSelect>
               </IonItem>
@@ -148,20 +147,17 @@ export function SiteMembersPage() {
               <section className="rounded-2xl app-surface p-4 shadow-soft border border-slate-100">
                 <h2 className="text-lg font-semibold">Invite person</h2>
                 <IonItem>
-                  <IonLabel position="stacked">Email</IonLabel>
-                  <IonInput value={inviteEmail} type="email" placeholder="name@example.com" onIonChange={(event) => setInviteEmail(event.detail.value || '')} />
+                  <IonInput label="Email" labelPlacement="stacked" value={inviteEmail} type="email" placeholder="name@example.com" onIonChange={(event) => setInviteEmail(event.detail.value || '')} />
                 </IonItem>
                 <IonItem>
-                  <IonLabel position="stacked">Site role</IonLabel>
-                  <IonSelect value={newRole} interface="popover" onIonChange={(event) => setNewRole(String(event.detail.value))}>
+                  <IonSelect label="Site role" labelPlacement="stacked" value={newRole} interface="popover" onIonChange={(event) => setNewRole(String(event.detail.value))}>
                     <IonSelectOption value="owner">Owner</IonSelectOption>
                     <IonSelectOption value="user">User</IonSelectOption>
                     <IonSelectOption value="viewer">Viewer</IonSelectOption>
                   </IonSelect>
                 </IonItem>
                 <IonItem>
-                  <IonLabel position="stacked">System access</IonLabel>
-                  <IonSelect value={newProducts} multiple interface="popover" onIonChange={(event) => setNewProducts((event.detail.value as string[]) || [])}>
+                  <IonSelect label="System access" labelPlacement="stacked" value={newProducts} multiple interface="popover" onIonChange={(event) => setNewProducts((event.detail.value as string[]) || [])}>
                     {productTypes.map((product) => <IonSelectOption key={product} value={product}>{product}</IonSelectOption>)}
                   </IonSelect>
                 </IonItem>
@@ -172,22 +168,19 @@ export function SiteMembersPage() {
                 <section className="rounded-2xl app-surface p-4 shadow-soft border border-slate-100">
                   <h2 className="text-lg font-semibold">Add member</h2>
                   <IonItem>
-                    <IonLabel position="stacked">Account</IonLabel>
-                    <IonSelect value={candidateId} interface="popover" onIonChange={(event) => setCandidateId(Number(event.detail.value))}>
+                    <IonSelect label="Account" labelPlacement="stacked" value={candidateId} interface="popover" onIonChange={(event) => setCandidateId(Number(event.detail.value))}>
                       {candidates.map((candidate) => <IonSelectOption key={candidate.id} value={candidate.id}>{candidate.display_name || candidate.username}</IonSelectOption>)}
                     </IonSelect>
                   </IonItem>
                   <IonItem>
-                    <IonLabel position="stacked">Site role</IonLabel>
-                    <IonSelect value={newRole} interface="popover" onIonChange={(event) => setNewRole(String(event.detail.value))}>
+                    <IonSelect label="Site role" labelPlacement="stacked" value={newRole} interface="popover" onIonChange={(event) => setNewRole(String(event.detail.value))}>
                       <IonSelectOption value="owner">Owner</IonSelectOption>
                       <IonSelectOption value="user">User</IonSelectOption>
                       <IonSelectOption value="viewer">Viewer</IonSelectOption>
                     </IonSelect>
                   </IonItem>
                   <IonItem>
-                    <IonLabel position="stacked">Product access</IonLabel>
-                    <IonSelect value={newProducts} multiple interface="popover" onIonChange={(event) => setNewProducts((event.detail.value as string[]) || [])}>
+                    <IonSelect label="Product access" labelPlacement="stacked" value={newProducts} multiple interface="popover" onIonChange={(event) => setNewProducts((event.detail.value as string[]) || [])}>
                       {productTypes.map((product) => <IonSelectOption key={product} value={product}>{product}</IonSelectOption>)}
                     </IonSelect>
                   </IonItem>
@@ -201,23 +194,20 @@ export function SiteMembersPage() {
                     <p className="font-semibold">{member.display_name || member.username}</p>
                     <p className="text-sm text-muted">{member.username}{member.email ? ` - ${member.email}` : ''}</p>
                     <IonItem>
-                      <IonLabel position="stacked">Role</IonLabel>
-                      <IonSelect value={member.role} interface="popover" onIonChange={(event) => void updateMember(member, { role: String(event.detail.value) })}>
+                      <IonSelect label="Role" labelPlacement="stacked" value={member.role} interface="popover" onIonChange={(event) => void updateMember(member, { role: String(event.detail.value) })}>
                         <IonSelectOption value="owner">Owner</IonSelectOption>
                         <IonSelectOption value="user">User</IonSelectOption>
                         <IonSelectOption value="viewer">Viewer</IonSelectOption>
                       </IonSelect>
                     </IonItem>
                     <IonItem>
-                      <IonLabel position="stacked">Status</IonLabel>
-                      <IonSelect value={member.status} interface="popover" onIonChange={(event) => void updateMember(member, { status: String(event.detail.value) })}>
+                      <IonSelect label="Status" labelPlacement="stacked" value={member.status} interface="popover" onIonChange={(event) => void updateMember(member, { status: String(event.detail.value) })}>
                         <IonSelectOption value="active">Active</IonSelectOption>
                         <IonSelectOption value="disabled">Disabled</IonSelectOption>
                       </IonSelect>
                     </IonItem>
                     <IonItem>
-                      <IonLabel position="stacked">Product access</IonLabel>
-                      <IonSelect value={member.product_types} multiple interface="popover" onIonChange={(event) => void updateMember(member, { product_types: (event.detail.value as string[]) || [] })}>
+                      <IonSelect label="Product access" labelPlacement="stacked" value={member.product_types} multiple interface="popover" onIonChange={(event) => void updateMember(member, { product_types: (event.detail.value as string[]) || [] })}>
                         {productTypes.map((product) => <IonSelectOption key={product} value={product}>{product}</IonSelectOption>)}
                       </IonSelect>
                     </IonItem>

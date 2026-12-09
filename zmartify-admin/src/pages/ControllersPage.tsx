@@ -26,7 +26,6 @@ import {
   addOutline,
   cloudUploadOutline,
   downloadOutline,
-  openOutline,
   refreshOutline,
   trashOutline,
 } from 'ionicons/icons';
@@ -149,8 +148,7 @@ function ControllerFirmwarePanel({ device, releases }: { device: Device; release
 
       {deployable.length ? (
         <IonItem className="controller-field">
-          <IonLabel position="stacked">Release</IonLabel>
-          <IonSelect interface="popover" value={selectedRelease ? `${selectedRelease.id}:${selectedRelease.version}` : ''} onIonChange={(event) => setSelectedReleaseId(event.detail.value)}>
+          <IonSelect label="Release" labelPlacement="stacked" interface="popover" value={selectedRelease ? `${selectedRelease.id}:${selectedRelease.version}` : ''} onIonChange={(event) => setSelectedReleaseId(event.detail.value)}>
             {deployable.map((release) => (
               <IonSelectOption key={`${release.id}:${release.version}`} value={`${release.id}:${release.version}`}>{release.name} {release.version}</IonSelectOption>
             ))}
@@ -198,7 +196,6 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   const [siteFilter, setSiteFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(canManageFleet);
-  const [catalogLoading, setCatalogLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -237,8 +234,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
   useEffect(() => {
     loadFirmwareCatalog()
       .then(setReleases)
-      .catch((errorValue) => setError(errorValue instanceof Error ? errorValue.message : String(errorValue)))
-      .finally(() => setCatalogLoading(false));
+      .catch((errorValue) => setError(errorValue instanceof Error ? errorValue.message : String(errorValue)));
   }, []);
 
   const types = Array.from(new Set(devices.map((device) => device.device_type || 'unknown'))).sort();
@@ -260,7 +256,6 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
     && visibleDevices.every((device) => selectedDeviceIds.includes(device.device_id));
   const onlineCount = devices.filter((device) => device.online === true).length;
   const offlineCount = devices.filter((device) => device.online === false).length;
-  const latestUsbReleases = releases.filter((release) => release.version === release.latest);
 
   const resetPage = () => setPage(1);
 
@@ -405,12 +400,10 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
           <IonContent className="ion-padding">
             <p className="controller-muted">Clears Wi-Fi and onboarding so the controller opens Bluetooth setup. Enter the controller IP and the factory code from its label.</p>
             <IonItem>
-              <IonLabel position="stacked">IP address</IonLabel>
-              <IonInput value={lanIp} placeholder="192.168.1.32" onIonInput={(event) => setLanIp(event.detail.value || '')} />
+              <IonInput label="IP address" labelPlacement="stacked" value={lanIp} placeholder="192.168.1.32" onIonInput={(event) => setLanIp(event.detail.value || '')} />
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">Factory code</IonLabel>
-              <IonInput value={lanCode} placeholder="XXXX-XXXX-XXXX-XXXX" onIonInput={(event) => setLanCode(formatPairingCodeInput(event.detail.value || ''))} />
+              <IonInput label="Factory code" labelPlacement="stacked" value={lanCode} placeholder="XXXX-XXXX-XXXX-XXXX" onIonInput={(event) => setLanCode(formatPairingCodeInput(event.detail.value || ''))} />
             </IonItem>
             <IonButton expand="block" color="danger" className="ion-margin-top" onClick={() => { setShowLanReset(false); void resetControllerOnLan(lanIp, lanCode); }}>
               Reset controller
@@ -593,16 +586,6 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
                 <IonButton fill="outline" onClick={() => history.push('/app/onboarding/discover')}>
                   <IonIcon slot="start" icon={addOutline} /> Start onboarding
                 </IonButton>
-              </section>
-              <section className="controller-setup-secondary">
-                <p className="controller-eyebrow">USB recovery</p>
-                <h2>Install or recover firmware</h2>
-                <p className="controller-muted">Choose the exact controller family. USB installation may reset network and onboarding settings.</p>
-                {catalogLoading ? <IonSpinner name="crescent" /> : latestUsbReleases.map((release) => (
-                  <IonButton key={release.id} href={release.installerUrl} target="_blank" fill="outline">
-                    <IonIcon slot="start" icon={openOutline} /> {release.name} {release.version}
-                  </IonButton>
-                ))}
               </section>
               {Capacitor.isNativePlatform() ? (
                 <section className="controller-setup-secondary">

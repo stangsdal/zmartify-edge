@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
-import { IonButton, IonContent, IonInput, IonItem, IonLabel, IonLoading, IonPage } from '@ionic/react';
+import { IonButton, IonContent, IonInput, IonItem, IonLoading, IonPage } from '@ionic/react';
 import { AppHeader } from '../components/AppHeader';
 import { deviceClaimLinksApi } from '../api/deviceClaimLinks';
 
@@ -90,12 +90,10 @@ export function DeviceClaimRedeemPage() {
               <p className="text-sm text-muted">Connect to the controller on your Wi-Fi, then add it to your site.</p>
               {error ? <p className="text-sm text-rose-600">{error}</p> : null}
               <IonItem>
-                <IonLabel position="stacked">Controller address</IonLabel>
-                <IonInput value={baseUrl} placeholder="http://192.168.1.32" onIonChange={(event) => setBaseUrl(event.detail.value || '')} />
+                <IonInput label="Controller address" labelPlacement="stacked" value={baseUrl} placeholder="http://192.168.1.32" onIonChange={(event) => setBaseUrl(event.detail.value || '')} />
               </IonItem>
               <IonItem>
-                <IonLabel position="stacked">Name (optional)</IonLabel>
-                <IonInput value={displayName} onIonChange={(event) => setDisplayName(event.detail.value || '')} />
+                <IonInput label="Name (optional)" labelPlacement="stacked" value={displayName} onIonChange={(event) => setDisplayName(event.detail.value || '')} />
               </IonItem>
               <IonButton className="ion-margin-top" onClick={() => void submit()} disabled={busy || !baseUrl.trim()}>Add controller</IonButton>
             </section>

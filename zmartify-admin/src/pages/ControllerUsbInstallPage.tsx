@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useHistory, useParams } from 'react-router-dom';
-import { IonButton, IonContent, IonPage } from '@ionic/react';
+import { IonButton, IonContent, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
 import { ESPLoader, Transport } from 'esptool-js';
 import { AppHeader } from '../components/AppHeader';
 import { deviceApi } from '../api/devices';
@@ -8,7 +8,9 @@ import type { FactoryNvsExport } from '../types/api';
 import {
   arrayBufferToBinaryString,
   base64ToBinaryString,
+  type FirmwareFamily,
   type FirmwareReleaseEntry,
+  firmwareFamilyFromDeviceId,
   latestRecoveryRelease,
   macAddressesMatch,
   sha256Hex,
@@ -19,14 +21,14 @@ const RECOVERY_ADDRESS = 0x0;
 const FLASH_BAUDRATE = 115200;
 const ROM_BAUDRATE = 115200;
 
-async function loadRecoveryImage(): Promise<{ data: string; sha256: string; version: string }> {
-  const releasesResponse = await fetch(`${import.meta.env.BASE_URL}firmware/ahc9000/releases.json`, { cache: 'no-store' });
+async function loadRecoveryImage(family: FirmwareFamily): Promise<{ data: string; sha256: string; version: string }> {
+  const releasesResponse = await fetch(`${import.meta.env.BASE_URL}firmware/${family}/releases.json`, { cache: 'no-store' });
   if (!releasesResponse.ok) {
     throw new Error('Kunne ikke hente firmware-listen.');
   }
   const releases = (await releasesResponse.json()) as { releases: FirmwareReleaseEntry[] };
   const release = latestRecoveryRelease(releases.releases);
-  const imageResponse = await fetch(`${import.meta.env.BASE_URL}firmware/ahc9000/${release.recovery.path}`, { cache: 'no-store' });
+  const imageResponse = await fetch(`${import.meta.env.BASE_URL}firmware/${family}/${release.recovery.path}`, { cache: 'no-store' });
   if (!imageResponse.ok) {
     throw new Error(`Kunne ikke hente recovery-firmware ${release.version}.`);
   }
@@ -51,12 +53,14 @@ export function ControllerUsbInstallPage() {
   const history = useHistory();
   const deviceId = decodeURIComponent(id);
   const isNewController = deviceId === 'new';
+  const [family, setFamily] = useState<FirmwareFamily>('ahc9000');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
 
   const install = async () => {
+    const installFamily = isNewController ? family : firmwareFamilyFromDeviceId(deviceId);
     setBusy(true);
     setError('');
     setProgress(null);
@@ -70,7 +74,7 @@ export function ControllerUsbInstallPage() {
       setStatus(isNewController ? 'Henter recovery-firmware...' : 'Henter label-data og recovery-firmware...');
       const existingNvs = isNewController ? null : await deviceApi.getFactoryNvs(deviceId);
       const existingNvsData = existingNvs ? await verifyFactoryNvs(existingNvs) : null;
-      const recovery = await loadRecoveryImage();
+      const recovery = await loadRecoveryImage(installFamily);
 
       transport = new Transport(port);
       const loader = new ESPLoader({ transport, baudrate: FLASH_BAUDRATE, romBaudrate: ROM_BAUDRATE });
@@ -91,7 +95,7 @@ export function ControllerUsbInstallPage() {
         nvsData = existingNvsData;
       } else {
         setStatus('Registrerer controlleren på serveren...');
-        nvs = await deviceApi.provisionFactoryDevice(mac);
+        nvs = await deviceApi.provisionFactoryDevice(mac, installFamily);
         nvsData = await verifyFactoryNvs(nvs);
         if (!macAddressesMatch(mac, nvs.mac)) {
           throw new Error(`MAC-adressen på porten (${mac}) matcher ikke serverens registrering (${nvs.mac}). Installationen er afbrudt.`);
@@ -150,6 +154,20 @@ export function ControllerUsbInstallPage() {
                 : 'Installerer den seneste recovery-firmware og controllerens label-kode i ét forløb.'}
               {' '}Alle lokale data på controlleren (Wi-Fi og onboarding) slettes.
             </p>
+            {isNewController && (
+              <IonSelect
+                label="Controllertype"
+                labelPlacement="stacked"
+                fill="outline"
+                interface="popover"
+                value={family}
+                disabled={busy}
+                onIonChange={(event) => setFamily(String(event.detail.value) as FirmwareFamily)}
+              >
+                <IonSelectOption value="ahc9000">AHC9000 (gulvvarme)</IonSelectOption>
+                <IonSelectOption value="nilan">NILAN (ventilation)</IonSelectOption>
+              </IonSelect>
+            )}
             <p className="controller-muted">Tilslut controlleren direkte via USB-C, og afbryd den eksterne strøm først.</p>
             <div className="controller-actions">
               <IonButton color="danger" disabled={busy} onClick={() => { void install(); }}>

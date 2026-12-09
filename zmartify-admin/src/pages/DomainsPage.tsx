@@ -128,16 +128,18 @@ export function DomainsPage() {
           <IonCard className="ion-margin-bottom">
             <IonCardContent>
               <IonItem>
-                <IonLabel position="stacked">Slug</IonLabel>
                 <IonInput
+                  label="Slug"
+                  labelPlacement="stacked"
                   value={newDomainSlug}
                   onIonChange={(e) => setNewDomainSlug(e.detail.value || '')}
                   placeholder="e.g., main-office"
                 />
               </IonItem>
               <IonItem>
-                <IonLabel position="stacked">Name</IonLabel>
                 <IonInput
+                  label="Name"
+                  labelPlacement="stacked"
                   value={newDomainName}
                   onIonChange={(e) => setNewDomainName(e.detail.value || '')}
                   placeholder="e.g., Main Office Domain"

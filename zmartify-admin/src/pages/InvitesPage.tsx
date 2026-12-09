@@ -267,24 +267,27 @@ export function InvitesPage() {
           <IonCardContent>
             <h3>Create QR Invite</h3>
             <IonItem>
-              <IonLabel position="stacked">Device ID (optional)</IonLabel>
               <IonInput
+                label="Device ID (optional)"
+                labelPlacement="stacked"
                 value={deviceId}
                 onIonInput={(e) => setDeviceId(String(e.detail.value || ''))}
                 placeholder="hvac-gateway-aabbccddeeff"
               />
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">Label (optional)</IonLabel>
               <IonInput
+                label="Label (optional)"
+                labelPlacement="stacked"
                 value={label}
                 onIonInput={(e) => setLabel(String(e.detail.value || ''))}
                 placeholder="Pilot Kitchen Gateway"
               />
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">Expires (hours)</IonLabel>
               <IonInput
+                label="Expires (hours)"
+                labelPlacement="stacked"
                 type="number"
                 value={expiresHours}
                 onIonInput={(e) => setExpiresHours(String(e.detail.value || ''))}
@@ -295,8 +298,9 @@ export function InvitesPage() {
               {loading ? 'Creating...' : 'Create Invite'}
             </IonButton>
             <IonItem lines="none">
-              <IonLabel position="stacked">Batch Device IDs (comma/newline separated)</IonLabel>
               <IonTextarea
+                label="Batch Device IDs (comma/newline separated)"
+                labelPlacement="stacked"
                 value={batchDeviceIds}
                 onIonInput={(e) => setBatchDeviceIds(String(e.detail.value || ''))}
                 autoGrow
@@ -329,8 +333,7 @@ export function InvitesPage() {
               <IonButton size="small" fill="outline" onClick={() => downloadQrPng(result.invite_url, result.invite_code)}>Download QR PNG</IonButton>
 
               <IonItem lines="none" className="ion-margin-top">
-                <IonLabel position="stacked">Printable Label Text</IonLabel>
-                <IonTextarea value={result.label_text} readonly autoGrow />
+                <IonTextarea label="Printable Label Text" labelPlacement="stacked" value={result.label_text} readonly autoGrow />
               </IonItem>
             </IonCardContent>
           </IonCard>

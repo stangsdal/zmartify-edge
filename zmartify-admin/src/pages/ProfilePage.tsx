@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IonButton, IonContent, IonInput, IonItem, IonLabel, IonPage } from '@ionic/react';
+import { IonButton, IonContent, IonInput, IonItem, IonPage } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { authApi } from '../api/auth';
 import { apiClient } from '../api/client';
@@ -122,16 +122,13 @@ export function ProfilePage() {
                 <h2 className="text-lg font-semibold">Personal information</h2>
                 <div className="profile-contact-fields mt-3">
                   <IonItem>
-                    <IonLabel position="stacked">Display name</IonLabel>
-                    <IonInput autocomplete="name" value={displayName} onIonInput={(event) => setDisplayName(event.detail.value || '')} />
+                    <IonInput label="Display name" labelPlacement="stacked" autocomplete="name" value={displayName} onIonInput={(event) => setDisplayName(event.detail.value || '')} />
                   </IonItem>
                   <IonItem>
-                    <IonLabel position="stacked">Email</IonLabel>
-                    <IonInput type="email" autocomplete="email" value={email} onIonInput={(event) => setEmail(event.detail.value || '')} />
+                    <IonInput label="Email" labelPlacement="stacked" type="email" autocomplete="email" value={email} onIonInput={(event) => setEmail(event.detail.value || '')} />
                   </IonItem>
                   <IonItem>
-                    <IonLabel position="stacked">Phone</IonLabel>
-                    <IonInput type="tel" autocomplete="tel" value={phone} onIonInput={(event) => setPhone(event.detail.value || '')} />
+                    <IonInput label="Phone" labelPlacement="stacked" type="tel" autocomplete="tel" value={phone} onIonInput={(event) => setPhone(event.detail.value || '')} />
                   </IonItem>
                 </div>
                 {profileMessage ? <p className="text-sm text-emerald-700 mt-3" role="status">{profileMessage}</p> : null}
@@ -143,16 +140,13 @@ export function ProfilePage() {
                 <h2 className="text-lg font-semibold">Change password</h2>
                 <div className="profile-password-fields mt-3">
                   <IonItem>
-                    <IonLabel position="stacked">Current password</IonLabel>
-                    <IonInput type="password" autocomplete="current-password" value={currentPassword} onIonInput={(event) => setCurrentPassword(event.detail.value || '')} />
+                    <IonInput label="Current password" labelPlacement="stacked" type="password" autocomplete="current-password" value={currentPassword} onIonInput={(event) => setCurrentPassword(event.detail.value || '')} />
                   </IonItem>
                   <IonItem>
-                    <IonLabel position="stacked">New password</IonLabel>
-                    <IonInput type="password" autocomplete="new-password" value={newPassword} onIonInput={(event) => setNewPassword(event.detail.value || '')} />
+                    <IonInput label="New password" labelPlacement="stacked" type="password" autocomplete="new-password" value={newPassword} onIonInput={(event) => setNewPassword(event.detail.value || '')} />
                   </IonItem>
                   <IonItem>
-                    <IonLabel position="stacked">Repeat new password</IonLabel>
-                    <IonInput type="password" autocomplete="new-password" value={confirmPassword} onIonInput={(event) => setConfirmPassword(event.detail.value || '')} />
+                    <IonInput label="Repeat new password" labelPlacement="stacked" type="password" autocomplete="new-password" value={confirmPassword} onIonInput={(event) => setConfirmPassword(event.detail.value || '')} />
                   </IonItem>
                 </div>
                 {passwordMessage ? <p className="text-sm text-emerald-700 mt-3" role="status">{passwordMessage}</p> : null}

@@ -11,7 +11,7 @@ import {
   ESPTransport,
   type ESPNetwork,
 } from '@general-galactic/capacitor-esp-idf-provisioning';
-import { IonAlert, IonButton, IonContent, IonIcon, IonInput, IonInputPasswordToggle, IonItem, IonLabel, IonLoading, IonPage, IonSelect, IonSelectOption, useIonViewWillLeave } from '@ionic/react';
+import { IonAlert, IonButton, IonContent, IonIcon, IonInput, IonInputPasswordToggle, IonItem, IonLoading, IonPage, IonSelect, IonSelectOption, useIonViewWillLeave } from '@ionic/react';
 import { bluetoothOutline, qrCodeOutline } from 'ionicons/icons';
 import { useHistory } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
@@ -388,8 +388,9 @@ export function OnboardingDiscoverPage() {
               </IonButton>
             ) : null}
             <IonItem className="mt-3">
-              <IonLabel position="stacked">Controller MAC or device ID</IonLabel>
               <IonInput
+                label="Controller MAC or device ID"
+                labelPlacement="stacked"
                 value={controllerIdentity}
                 disabled={loading || Boolean(connectedDevice)}
                 onIonChange={(e) => setControllerIdentity(e.detail.value || '')}
@@ -397,8 +398,9 @@ export function OnboardingDiscoverPage() {
               />
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">{nativePlatform ? 'Pairing code' : 'Claim code'}</IonLabel>
               <IonInput
+                label={nativePlatform ? 'Pairing code' : 'Claim code'}
+                labelPlacement="stacked"
                 maxlength={19}
                 value={nativePlatform ? pairingCode : claimToken}
                 onIonChange={(e) => nativePlatform
@@ -416,18 +418,15 @@ export function OnboardingDiscoverPage() {
               </p>
             ) : null}
             <IonItem>
-              <IonLabel position="stacked">Display name</IonLabel>
-              <IonInput value={displayName} onIonChange={(e) => setDisplayName(e.detail.value || '')} />
+              <IonInput label="Display name" labelPlacement="stacked" value={displayName} onIonChange={(e) => setDisplayName(e.detail.value || '')} />
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">Domain</IonLabel>
-              <IonSelect value={domainId} onIonChange={(e) => setDomainId(Number(e.detail.value))}>
+              <IonSelect label="Domain" labelPlacement="stacked" value={domainId} onIonChange={(e) => setDomainId(Number(e.detail.value))}>
                 {domains.map((domain) => <IonSelectOption key={domain.id} value={domain.id}>{domain.name}</IonSelectOption>)}
               </IonSelect>
             </IonItem>
             <IonItem>
-              <IonLabel position="stacked">Site</IonLabel>
-              <IonSelect value={siteId} onIonChange={(e) => setSiteId(Number(e.detail.value))}>
+              <IonSelect label="Site" labelPlacement="stacked" value={siteId} onIonChange={(e) => setSiteId(Number(e.detail.value))}>
                 {sites.map((site) => <IonSelectOption key={site.id} value={site.id}>{site.name}</IonSelectOption>)}
               </IonSelect>
             </IonItem>
@@ -447,8 +446,7 @@ export function OnboardingDiscoverPage() {
                 </div>
                 {networks.length ? (
                   <IonItem className="mt-3">
-                    <IonLabel position="stacked">Wi-Fi network</IonLabel>
-                    <IonSelect value={wifiSsid} onIonChange={(e) => {
+                    <IonSelect label="Wi-Fi network" labelPlacement="stacked" value={wifiSsid} onIonChange={(e) => {
                       setWifiSsid(String(e.detail.value || ''));
                       setWifiPassword('');
                     }}>
@@ -457,13 +455,11 @@ export function OnboardingDiscoverPage() {
                   </IonItem>
                 ) : (
                   <IonItem className="mt-3">
-                    <IonLabel position="stacked">Wi-Fi network name</IonLabel>
-                    <IonInput value={wifiSsid} onIonChange={(e) => setWifiSsid(e.detail.value || '')} />
+                    <IonInput label="Wi-Fi network name" labelPlacement="stacked" value={wifiSsid} onIonChange={(e) => setWifiSsid(e.detail.value || '')} />
                   </IonItem>
                 )}
                 <IonItem>
-                  <IonLabel position="stacked">Wi-Fi password</IonLabel>
-                  <IonInput type="password" value={wifiPassword} onIonChange={(e) => setWifiPassword(e.detail.value || '')}>
+                  <IonInput label="Wi-Fi password" labelPlacement="stacked" type="password" value={wifiPassword} onIonChange={(e) => setWifiPassword(e.detail.value || '')}>
                     <IonInputPasswordToggle slot="end" />
                   </IonInput>
                 </IonItem>

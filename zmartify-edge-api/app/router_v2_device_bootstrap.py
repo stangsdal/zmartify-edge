@@ -57,6 +57,7 @@ class DeviceBootstrapProvisionIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     mac: str = Field(min_length=12, max_length=32)
+    device_family: Literal["ahc9000", "nilan"] = "ahc9000"
 
 
 class DeviceBootstrapPollIn(BaseModel):
@@ -249,7 +250,13 @@ def create_device_bootstrap_v2_router() -> APIRouter:
 
         mac = _normalize_mac(payload.mac)
         mac_hex = mac.replace(":", "").lower()
-        device_id = f"zmartify-hvac-ahc9000-{mac_hex}"
+        if payload.device_family == "nilan":
+            # Matches device_id() in zmartify-hvac-nilan nilan_onboarding.c: last three MAC bytes.
+            device_id = f"zmartify-hvac-nilan-{mac_hex[-6:]}"
+            display_name = f"NILAN {mac_hex[-6:].upper()}"
+        else:
+            device_id = f"zmartify-hvac-ahc9000-{mac_hex}"
+            display_name = f"AHC9000 {mac_hex[-6:].upper()}"
         created = False
         try:
             device = get_device(device_id)
@@ -257,7 +264,7 @@ def create_device_bootstrap_v2_router() -> APIRouter:
             try:
                 device = create_device(
                     device_id=device_id,
-                    display_name=f"AHC9000 {mac_hex[-6:].upper()}",
+                    display_name=display_name,
                     mac=mac,
                     firmware_version=None,
                     product_type="hvac",
