@@ -1,5 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { latestRecoveryRelease, macAddressesMatch, sha256Hex } from './usbInstall';
+import { latestRecoveryRelease, macAddressesMatch, resetDeviceToRun, sha256Hex } from './usbInstall';
+
+function fakeTransport(pid: number) {
+  const rts: boolean[] = [];
+  return {
+    rts,
+    transport: {
+      getPid: () => pid,
+      setRTS: async (state: boolean) => { rts.push(state); },
+      setDTR: async () => undefined,
+    } as never,
+  };
+}
+
+describe('resetDeviceToRun', () => {
+  it('pulses RTS and leaves the ESP32-S3 USB-JTAG chip running', async () => {
+    const { rts, transport } = fakeTransport(0x1001);
+    const calls: string[] = [];
+    await resetDeviceToRun(transport, { after: async (mode) => { calls.push(mode); } });
+    expect(rts).toContain(true);
+    expect(rts[rts.length - 1]).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it('uses the standard hard reset for other USB-serial bridges', async () => {
+    const { transport } = fakeTransport(0x10c4);
+    const calls: string[] = [];
+    await resetDeviceToRun(transport, { after: async (mode) => { calls.push(mode); } });
+    expect(calls).toEqual(['hard_reset']);
+  });
+});
 
 describe('usbInstall helpers', () => {
   it('matches MAC addresses regardless of separators and case', () => {

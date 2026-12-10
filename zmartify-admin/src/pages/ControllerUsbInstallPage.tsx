@@ -13,6 +13,7 @@ import {
   firmwareFamilyFromDeviceId,
   latestRecoveryRelease,
   macAddressesMatch,
+  resetDeviceToRun,
   sha256Hex,
 } from '../utils/usbInstall';
 
@@ -118,7 +119,7 @@ export function ControllerUsbInstallPage() {
       });
 
       setStatus('Starter controlleren igen...');
-      await loader.after('hard_reset');
+      await resetDeviceToRun(transport, loader);
       try {
         await deviceApi.markFactoryLabelInstalled(nvs.device_id, nvs.sha256, recovery.version);
       } catch (recordError) {
