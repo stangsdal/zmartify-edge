@@ -1,6 +1,6 @@
 {
   "name": "Zmartify NILAN USB Recovery",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "new_install_prompt_erase": false,
   "new_install_improv_wait_time": 0,
   "builds": [
@@ -8,7 +8,7 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "zmartify-hvac-nilan-0.4.1.factory.bin",
+          "path": "zmartify-hvac-nilan-0.4.2.factory.bin",
           "offset": 0
         }
       ]
