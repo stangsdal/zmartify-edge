@@ -362,7 +362,7 @@ static void record_bootstrap_result(int http_status, const char *result)
     (void)snprintf(s_bootstrap_result, sizeof(s_bootstrap_result), "%s", result);
 }
 
-// The ESPTouch code lives in RAM until reboot, so it is also persisted to NVS and restored after a reboot.
+// The claim code lives in RAM until reboot, so it is also persisted to NVS and restored after a reboot.
 static void ensure_claim_token(void)
 {
     char captured[7] = {0};
@@ -519,7 +519,7 @@ static void bootstrap_task(void *arg)
             ensure_claim_token();
             if (claim_token_is_expired()) {
                 record_bootstrap_result(0, "no_claim_code");
-                ESP_LOGW(TAG, "no ESPTouch claim code available; waiting for provisioning");
+                ESP_LOGW(TAG, "no claim code available; waiting for provisioning");
             } else {
                 char id[DEVICE_ID_LEN] = {0};
                 char request[160] = {0};

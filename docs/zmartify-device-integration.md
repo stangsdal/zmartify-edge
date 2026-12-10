@@ -40,8 +40,8 @@ production sequence is:
 1. Create the domain and site in the admin API.
 2. Enter the controller MAC/device ID in the Zmartify app and select its site.
 3. Stage the six-digit claim code shown by the app.
-4. Use ESPTouch V2 to send the Wi-Fi credentials and the same claim code as
-  reserved Custom Data.
+4. Use Bluetooth provisioning from the Zmartify iOS app to send the Wi-Fi
+   credentials and the same claim code over the authenticated BLE session.
 5. The Edge returns the device-admin token and MQTT credentials; the device
    connects outbound to `mqtt.zmartify.dk:8883` and starts telemetry.
 6. Verify the device is online in the app.
@@ -61,8 +61,8 @@ reachable from a technician's local workstation while still being unable to
 complete onboarding if its own VLAN has no Internet egress or blocks these
 destinations.
 
-The AHC9000 firmware receives the six-digit claim code in ESPTouch V2 reserved
-data and presents it to the public bootstrap endpoint. The backend stores only
+The AHC9000 firmware receives the six-digit claim code over the BLE provisioning
+endpoint (`zmartify-claim`) and presents it to the public bootstrap endpoint. The backend stores only
 its SHA-256 hash, binds it to the device ID, expires it after 10 minutes, and
 deletes it after the credentials response is built. The code is a short-lived installation credential, not a
 factory device-ownership secret; a future factory pairing secret would provide

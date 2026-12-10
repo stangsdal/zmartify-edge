@@ -9,7 +9,6 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_sntp.h"
-#include "esp_smartconfig.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -22,8 +21,6 @@
 
 static const char *TAG = "net";
 
-#define WIFI_CONNECTED_BIT BIT0
-#define SMARTCONFIG_DONE_BIT BIT1
 #define FACTORY_POP_LEN 19U
 #define FACTORY_POP_NVS_KEY "factory_pop"
 #define PROVISIONING_CLAIM_ENDPOINT "zmartify-claim"
@@ -44,7 +41,6 @@ static net_status_t s_status;
 static bool s_initialized;
 static atomic_bool s_started;
 static bool s_sntp_started;
-static EventGroupHandle_t s_wifi_event_group;
 static char s_provisioning_claim_token[7];
 static char s_factory_pop[FACTORY_POP_LEN + 1U];
 static atomic_bool s_ble_active;
@@ -194,30 +190,6 @@ static void get_ble_service_name(char *out_name, size_t out_len)
     }
 
     snprintf(out_name, out_len, "ZMART_%02X%02X%02X", mac[3], mac[4], mac[5]);
-}
-
-static void capture_provisioning_claim_token(void)
-{
-    uint8_t reserved_data[7] = {0};
-    if (esp_smartconfig_get_rvd_data(reserved_data, sizeof(reserved_data)) != ESP_OK) {
-        ESP_LOGW(TAG, "ESPTouch V2 custom data unavailable");
-        return;
-    }
-
-    for (size_t i = 0; i < 6U; ++i) {
-        if (reserved_data[i] < '0' || reserved_data[i] > '9') {
-            ESP_LOGW(TAG, "ignoring invalid ESPTouch V2 claim code");
-            return;
-        }
-    }
-    if (reserved_data[6] != '\0') {
-        ESP_LOGW(TAG, "ignoring ESPTouch V2 claim code longer than six digits");
-        return;
-    }
-
-    memcpy(s_provisioning_claim_token, reserved_data, 6U);
-    s_provisioning_claim_token[6] = '\0';
-    ESP_LOGI(TAG, "received onboarding claim code via ESPTouch V2");
 }
 
 static void ensure_dns_server(esp_netif_t *netif,
@@ -451,25 +423,6 @@ static void wifi_watchdog_task(void *arg)
     }
 }
 
-static void smartconfig_task(void *arg)
-{
-    (void)arg;
-
-    EventBits_t ux_bits;
-    while (true) {
-        ux_bits = xEventGroupWaitBits(s_wifi_event_group, WIFI_CONNECTED_BIT | SMARTCONFIG_DONE_BIT, true, false, portMAX_DELAY);
-        if (ux_bits & WIFI_CONNECTED_BIT) {
-            ESP_LOGI(TAG, "Wi-Fi connected via SmartConfig");
-        }
-        if (ux_bits & SMARTCONFIG_DONE_BIT) {
-            ESP_LOGI(TAG, "SmartConfig finished");
-            s_status.smartconfig_running = false;
-            s_status.provisioning_active = false;
-            vTaskDelete(NULL);
-        }
-    }
-}
-
 static void log_stored_wifi_context(void)
 {
     wifi_config_t wifi_cfg;
@@ -523,34 +476,11 @@ static void event_handler(void *arg, esp_event_base_t event_base, int32_t event_
         s_status.wifi_connected = true;
         ensure_dns_fallbacks();
         start_sntp_once();
-        xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
         return;
-    }
-
-    if (event_base == SC_EVENT && event_id == SC_EVENT_GOT_SSID_PSWD) {
-        const smartconfig_event_got_ssid_pswd_t *evt = (const smartconfig_event_got_ssid_pswd_t *)event_data;
-
-        if (evt->type == SC_TYPE_ESPTOUCH_V2) {
-            capture_provisioning_claim_token();
-        }
-
-        wifi_config_t wifi_config;
-        memset(&wifi_config, 0, sizeof(wifi_config));
-        memcpy(wifi_config.sta.ssid, evt->ssid, sizeof(wifi_config.sta.ssid));
-        memcpy(wifi_config.sta.password, evt->password, sizeof(wifi_config.sta.password));
-
-        (void)esp_wifi_disconnect();
-        (void)esp_wifi_set_config(WIFI_IF_STA, &wifi_config);
-        (void)esp_wifi_connect();
-        return;
-    }
-
-    if (event_base == SC_EVENT && event_id == SC_EVENT_SEND_ACK_DONE) {
-        xEventGroupSetBits(s_wifi_event_group, SMARTCONFIG_DONE_BIT);
     }
 }
 
-static esp_err_t start_smartconfig_if_needed(void)
+static esp_err_t connect_stored_wifi_if_available(void)
 {
     wifi_config_t wifi_cfg;
     memset(&wifi_cfg, 0, sizeof(wifi_cfg));
@@ -560,38 +490,18 @@ static esp_err_t start_smartconfig_if_needed(void)
         return err;
     }
 
-    if (wifi_cfg.sta.ssid[0] != '\0') {
-        ESP_LOGI(TAG, "Stored Wi-Fi credentials detected");
-        s_status.provisioning_active = false;
-        s_status.smartconfig_running = false;
-        err = esp_wifi_connect();
-        if (err == ESP_OK || wifi_connect_in_progress_err(err)) {
-            return ESP_OK;
-        }
-        return err;
+    if (wifi_cfg.sta.ssid[0] == '\0') {
+        ESP_LOGE(TAG, "no stored Wi-Fi credentials and BLE provisioning is unavailable");
+        return ESP_ERR_NOT_FOUND;
     }
 
-    smartconfig_start_config_t cfg = SMARTCONFIG_START_CONFIG_DEFAULT();
-    err = esp_smartconfig_set_type(SC_TYPE_ESPTOUCH_V2);
-    if (err != ESP_OK) {
-        return err;
+    ESP_LOGI(TAG, "Stored Wi-Fi credentials detected");
+    s_status.provisioning_active = false;
+    err = esp_wifi_connect();
+    if (err == ESP_OK || wifi_connect_in_progress_err(err)) {
+        return ESP_OK;
     }
-
-    err = esp_smartconfig_start(&cfg);
-    if (err != ESP_OK) {
-        return err;
-    }
-
-    s_status.provisioning_active = true;
-    s_status.smartconfig_running = true;
-
-    BaseType_t ok = xTaskCreate(smartconfig_task, "sc_task", 4096, NULL, 3, NULL);
-    if (ok != pdPASS) {
-        return ESP_ERR_NO_MEM;
-    }
-
-    ESP_LOGI(TAG, "SmartConfig provisioning started");
-    return ESP_OK;
+    return err;
 }
 
 static esp_err_t start_provisioning_if_needed(void)
@@ -620,15 +530,14 @@ static esp_err_t start_provisioning_if_needed(void)
     if (provisioned && !ble_window_requested && onboarded) {
         (void)network_prov_mgr_deinit();
         s_status.provisioning_active = false;
-        s_status.smartconfig_running = false;
         err = esp_wifi_connect();
         return (err == ESP_OK || wifi_connect_in_progress_err(err)) ? ESP_OK : err;
     }
 
     if (factory_pop_err == ESP_ERR_NVS_NOT_FOUND || factory_pop_err == ESP_ERR_NVS_NOT_INITIALIZED) {
-        ESP_LOGW(TAG, "factory PoP unavailable; falling back to ESPTouch V2");
+        ESP_LOGW(TAG, "factory PoP unavailable; BLE provisioning disabled");
         (void)network_prov_mgr_deinit();
-        return start_smartconfig_if_needed();
+        return connect_stored_wifi_if_available();
     }
     if (factory_pop_err != ESP_OK) {
         ESP_LOGE(TAG, "invalid factory PoP: %s", esp_err_to_name(factory_pop_err));
@@ -668,7 +577,6 @@ static esp_err_t start_provisioning_if_needed(void)
     }
 
     s_status.provisioning_active = true;
-    s_status.smartconfig_running = false;
     s_ble_active = true;
     s_ble_hold_for_edge = true;
     s_ble_hold_since_us = 0;
@@ -689,12 +597,6 @@ esp_err_t net_init(const net_config_t *config)
     memset(&s_status, 0, sizeof(s_status));
     memset(s_provisioning_claim_token, 0, sizeof(s_provisioning_claim_token));
     s_sntp_started = false;
-    if (s_wifi_event_group == NULL) {
-        s_wifi_event_group = xEventGroupCreate();
-        if (s_wifi_event_group == NULL) {
-            return ESP_ERR_NO_MEM;
-        }
-    }
 
     esp_err_t err = esp_netif_init();
     if (err != ESP_OK) {
@@ -738,10 +640,6 @@ esp_err_t net_init(const net_config_t *config)
         return err;
     }
     err = esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &event_handler, NULL);
-    if (err != ESP_OK) {
-        return err;
-    }
-    err = esp_event_handler_register(SC_EVENT, ESP_EVENT_ANY_ID, &event_handler, NULL);
     if (err != ESP_OK) {
         return err;
     }

@@ -19,7 +19,7 @@ Hvis du mangler et trin, der er markeret som administrator-opgave, så se [admin
 2. Tænd controlleren og vent et øjeblik, til den er klar.
 3. Tillad Bluetooth for Zmartify, hvis iPhone spørger.
 
-## 2. Forbind controlleren i appen (anbefalet)
+## 2. Forbind controlleren i appen
 
 1. Åbn Zmartify-appen og vælg den staged controller under **Onboarding**.
 2. Indtast controllerens ID og factory-pairingkode, eller scan labelen. Tryk **Connect controller**. Appen leder efter `ZMART_` efterfulgt af de sidste seks tegn af controllerens MAC-adresse.
@@ -29,22 +29,7 @@ Hvis du mangler et trin, der er markeret som administrator-opgave, så se [admin
 
 Statusskærmen skifter fra **Connecting controller to Wi-Fi** til **Waiting for controller Wi-Fi and MQTT connection**. Det er normalt. Vent, og lad appen være åben.
 
-## 3. Alternativ: ESPTouch V2
-
-Brug kun denne metode, hvis Bluetooth ikke kan bruges.
-
-1. Kontrollér, at telefonen er forbundet til kundens 2,4 GHz Wi-Fi.
-2. Åbn Espressifs ESPTouch-app.
-3. Vælg **ESPTouch V2**, ikke den ældre ESPTouch-protokol.
-4. Kontrollér Wi-Fi-navnet og indtast Wi-Fi-adgangskoden.
-5. Sæt antal enheder til `1`, hvis feltet vises.
-6. Indtast claim-koden fra Zmartify i **Custom Data**.
-7. Lad AES-nøglen være tom og kryptering være deaktiveret.
-8. Start provisioning og vent på succesbeskeden. Det kan tage op til 90 sekunder.
-
-Luk ikke Zmartify-appen eller -siden, før status er opdateret.
-
-## 4. Kontrollér resultatet
+## 3. Kontrollér resultatet
 
 Gå tilbage til Zmartify. Status opdateres automatisk.
 
@@ -106,7 +91,7 @@ Notér følgende uden at sende Wi-Fi-adgangskode eller claim-kode:
 - Controllerens MAC-adresse eller device-id.
 - Valgt installation.
 - Tidspunkt for forsøget.
-- Hvilken metode du brugte (Bluetooth eller ESPTouch V2) og resultatet.
+- Resultatet af Bluetooth-forsøget, og hvilket trin det fejlede på.
 - Status for **Online** og **MQTT Connected**.
 
 MQTT-adgangskoder, device-admin-tokens og andre credentials må aldrig kopieres fra controlleren eller fra serverens logs.

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { IonButton, IonContent, IonPage } from '@ionic/react';
-import { Capacitor } from '@capacitor/core';
 import { useHistory } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
 import { deviceApi } from '../api/devices';
@@ -82,13 +81,12 @@ export function OnboardingCompletePage() {
   const selectedSite = context?.sites.find((site) => site.id === (flow.selectedSiteId || selectedSiteId));
   const productPath = isIrrigation ? 'irrigation' : 'hvac';
   const productLabel = isIrrigation ? 'Irrigation' : 'HVAC';
-  const nativePlatform = Capacitor.isNativePlatform();
 
   return (
     <IonPage>
       <AppHeader
         title="Onboarding"
-        subtitle={isIrrigation ? 'Connect irrigation controller' : nativePlatform ? 'Connect with Bluetooth' : 'Connect with ESPTouch V2'}
+        subtitle={isIrrigation ? 'Connect irrigation controller' : 'Connect with Bluetooth'}
       />
       <IonContent className="ion-padding">
         <div className="space-y-4 pb-20 lg:pb-8">
@@ -108,18 +106,11 @@ export function OnboardingCompletePage() {
               <p className="text-sm text-muted mt-3">
                 Apply the staged MQTT configuration to the controller, then reboot it. Status updates automatically.
               </p>
-            ) : nativePlatform ? (
+            ) : (
               <p className="text-sm text-muted mt-3">
                 The claim code and Wi-Fi settings were sent to the controller over Bluetooth. Keep the controller powered on
                 while it connects to Wi-Fi. Status updates automatically.
               </p>
-            ) : (
-              <ol className="text-sm text-muted mt-3 list-decimal pl-5 space-y-1">
-                <li>Open the official Espressif ESPTouch app and select ESPTouch V2.</li>
-                <li>Enter the local 2.4 GHz Wi-Fi password.</li>
-                <li>Enter <strong>{flow.claimToken || 'the claim code'}</strong> in Custom Data and start provisioning.</li>
-                <li>Return here when ESPTouch reports success. Status updates automatically.</li>
-              </ol>
             )}
             <p className="text-sm mt-2">Status: {statusText}</p>
             {status ? (

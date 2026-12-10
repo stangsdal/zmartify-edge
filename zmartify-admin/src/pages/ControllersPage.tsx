@@ -584,7 +584,9 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
           buttons={[
             { text: 'NILAN (USB installation)', handler: () => history.push('/app/devices/new/usb-install?family=nilan') },
             { text: 'AHC9000 (USB installation)', handler: () => history.push('/app/devices/new/usb-install?family=ahc9000') },
-            { text: 'Controller on the LAN (network onboarding)', handler: () => history.push('/app/onboarding/discover') },
+            ...(Capacitor.isNativePlatform()
+              ? [{ text: 'Controller on the LAN (network onboarding)', handler: () => history.push('/app/onboarding/discover') }]
+              : []),
             { text: 'Cancel', role: 'cancel' },
           ]}
         />

@@ -14,7 +14,6 @@ typedef struct {
 
 typedef struct {
     bool wifi_stack_initialized;
-    bool smartconfig_running;
     bool provisioning_active;
     bool wifi_connected;
     bool ntp_synced;

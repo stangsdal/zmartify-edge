@@ -277,29 +277,6 @@ export function OnboardingDiscoverPage() {
     }
   };
 
-  const stage = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      const identity = validateForm();
-      const result = await deviceApi.stageBootstrap({
-        device_id: identity.deviceId,
-        claim_token: claimToken,
-        domain_id: domainId!,
-        site_id: siteId!,
-        display_name: displayName.trim(),
-        mac: identity.mac || undefined,
-        product_type: inferControllerProductType(identity.deviceId),
-      });
-      saveStagedFlow(identity, result);
-      history.push('/app/onboarding/complete');
-    } catch (e) {
-      setError(parseApiError(e));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const provision = async () => {
     const session = bleSessionRef.current;
     if (!session || !wifiSsid) {
@@ -364,6 +341,17 @@ export function OnboardingDiscoverPage() {
     }
   };
 
+  if (!nativePlatform) {
+    return (
+      <IonPage>
+        <AppHeader title="Onboarding" subtitle="Connect Zmartify controller" />
+        <IonContent className="ion-padding">
+          <p className="text-sm text-muted">Controllers on the LAN are onboarded with Bluetooth in the Zmartify iOS app.</p>
+        </IonContent>
+      </IonPage>
+    );
+  }
+
   return (
     <IonPage>
       <AppHeader title="Onboarding" subtitle="Connect Zmartify controller" />
@@ -399,24 +387,14 @@ export function OnboardingDiscoverPage() {
             </IonItem>
             <IonItem>
               <IonInput
-                label={nativePlatform ? 'Pairing code' : 'Claim code'}
+                label="Pairing code"
                 labelPlacement="stacked"
                 maxlength={19}
-                value={nativePlatform ? pairingCode : claimToken}
-                onIonChange={(e) => nativePlatform
-                  ? setPairingCode(formatPairingCodeInput(e.detail.value || ''))
-                  : undefined}
-                readonly={!nativePlatform}
+                value={pairingCode}
+                onIonChange={(e) => setPairingCode(formatPairingCodeInput(e.detail.value || ''))}
                 disabled={loading || Boolean(connectedDevice)}
               />
             </IonItem>
-            {!nativePlatform ? (
-              <p className="text-sm text-muted mt-2">
-                {activeClaimToken(flow)
-                  ? `Staged code valid until ${new Date(flow.expiresAt!).toLocaleTimeString()}. Staging again keeps this code.`
-                  : 'Stage the controller, then run ESPTouch with this code within 10 minutes.'}
-              </p>
-            ) : null}
             <IonItem>
               <IonInput label="Display name" labelPlacement="stacked" value={displayName} onIonChange={(e) => setDisplayName(e.detail.value || '')} />
             </IonItem>
@@ -467,11 +445,6 @@ export function OnboardingDiscoverPage() {
                   Connect to Wi-Fi
                 </IonButton>
               </>
-            ) : null}
-            {!nativePlatform ? (
-              <IonButton className="mt-4" expand="block" onClick={() => void stage()} disabled={loading}>
-                Stage for ESPTouch
-              </IonButton>
             ) : null}
             <IonButton className="mt-2" expand="block" fill="outline" href="/app/firmware/index.html" target="_blank">
               USB recovery
