@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { IonButton, IonContent, IonInput, IonItem, IonPage, IonSelect, IonSelectOption } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
+import { NiimbotLabelButton } from '../components/NiimbotLabelButton';
 import { domainApi } from '../api/domains';
 import { siteApi } from '../api/sites';
 import { deviceApi } from '../api/devices';
@@ -104,6 +105,7 @@ export function OnboardingClaimPage() {
                 <p>State: {flow.discovery.status.state}</p>
                 <p>Mode: {flow.mode === 'new' ? 'New claim' : 'Re-claim existing device'}</p>
                 {capabilities.length ? <p>Capabilities: {capabilities.join(', ')}</p> : null}
+                <NiimbotLabelButton deviceId={flow.discovery.identity.device_id} deviceType={productLabel} />
               </div>
             ) : null}
 

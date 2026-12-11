@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { IonButton, IonContent, IonPage } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
+import { NiimbotLabelButton } from '../components/NiimbotLabelButton';
 import { deviceApi } from '../api/devices';
 import { DeviceFreshness } from '../types/api';
 import { onboardingFlow } from '../utils/onboardingFlow';
@@ -109,6 +110,7 @@ export function OnboardingCompletePage() {
             <p className={`text-sm font-semibold mt-2 ${statusClass}`}>
               <span aria-hidden="true">●</span> {statusText}
             </p>
+            {deviceId ? <NiimbotLabelButton deviceId={deviceId} deviceType={productType} /> : null}
             {status ? (
               <div className="text-sm text-muted mt-2">
                 <p>Online: <span className={isConnected ? 'text-emerald-600 font-semibold' : 'text-rose-600 font-semibold'}>{isConnected ? 'Yes' : 'No'}</span></p>

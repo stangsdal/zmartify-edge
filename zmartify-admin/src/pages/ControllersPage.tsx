@@ -37,6 +37,8 @@ import {
 import { AppHeader } from '../components/AppHeader';
 import { PageSubNav, systemsHubNav } from '../components/PageSubNav';
 import { formatPairingCodeInput } from '../utils/factoryLabel';
+import { isNiimbotPrintSupported, niimbotControllerName, printNiimbotFactoryLabel } from '../utils/niimbotPrint';
+
 import { Device, DeviceOtaStatus, FactoryLabelStatus } from '../types/api';
 import {
   ControllerStatusFilter,
@@ -196,7 +198,9 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [factoryLabel, setFactoryLabel] = useState<{ deviceId: string; dataUrl: string; pairingCode: string } | null>(null);
+  const [factoryLabel, setFactoryLabel] = useState<{ deviceId: string; dataUrl: string; qrUrl: string; pairingCode: string } | null>(null);
+  const [niimbotStatus, setNiimbotStatus] = useState('');
+  const [niimbotBusy, setNiimbotBusy] = useState(false);
   const [labelStatus, setLabelStatus] = useState<FactoryLabelStatus | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Device | null>(null);
   const [showLanReset, setShowLanReset] = useState(false);
@@ -311,12 +315,26 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
       setError('');
       const label = await deviceApi.getFactoryLabel(deviceId);
       const dataUrl = await QRCode.toDataURL(label.qr_url, { width: 240, margin: 1 });
-      setFactoryLabel({ deviceId, dataUrl, pairingCode: label.pairing_code });
+      setFactoryLabel({ deviceId, dataUrl, qrUrl: label.qr_url, pairingCode: label.pairing_code });
+      setNiimbotStatus('');
     } catch (errorValue) {
       setFactoryLabel(null);
       setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const printFactoryLabelToNiimbot = async (device: Device, qrUrl: string) => {
+    try {
+      setNiimbotBusy(true);
+      setError('');
+      await printNiimbotFactoryLabel({ qrUrl, controllerName: niimbotControllerName(device.device_id, device.device_type), mac: device.mac ?? '' }, setNiimbotStatus);
+    } catch (errorValue) {
+      setNiimbotStatus('');
+      setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
+    } finally {
+      setNiimbotBusy(false);
     }
   };
 
@@ -570,6 +588,14 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
                       <div className="controller-label-qr">
                         <img src={factoryLabel.dataUrl} alt={`QR-kode for ${selectedDevice.device_id}`} width={240} height={240} />
                         <p>Label-kode: <strong>{factoryLabel.pairingCode}</strong></p>
+                        {isNiimbotPrintSupported() ? (
+                          <>
+                            <IonButton size="small" fill="outline" disabled={niimbotBusy} onClick={() => void printFactoryLabelToNiimbot(selectedDevice, factoryLabel.qrUrl)}>
+                              Print til Niimbot
+                            </IonButton>
+                            {niimbotStatus ? <p>{niimbotStatus}</p> : null}
+                          </>
+                        ) : null}
                       </div>
                     ) : null}
                     <ControllerFirmwarePanel device={selectedDevice} releases={releases} />
