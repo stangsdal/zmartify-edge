@@ -54,20 +54,19 @@ type HardResetLoader = { after(mode: 'hard_reset'): Promise<void> };
 
 // esptool-js hard_reset only sets RTS low, which does not reboot ESP32-S3 native USB
 // when RTS is already low after flashing. Use the USB-JTAG pulse sequence instead.
+// GPIO0 (DTR) must stay high during the EN pulse; otherwise the ROM samples it low
+// on release and enters download mode.
 export async function resetDeviceToRun(transport: Transport, loader: HardResetLoader): Promise<void> {
   if (transport.getPid() !== USB_JTAG_SERIAL_PID) {
     await loader.after('hard_reset');
     return;
   }
   const wait = () => new Promise((resolve) => setTimeout(resolve, 100));
-  await transport.setRTS(false);
   await transport.setDTR(false);
-  await wait();
-  await transport.setDTR(true);
-  await transport.setRTS(false);
-  await wait();
   await transport.setRTS(true);
-  await transport.setDTR(false);
+  await wait();
+  await transport.setRTS(false);
+  await wait();
   await transport.setRTS(true);
   await wait();
   await transport.setRTS(false);

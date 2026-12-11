@@ -23,6 +23,7 @@ describe('resetDeviceToRun', () => {
     expect(rts).toContain(true);
     expect(rts[rts.length - 1]).toBe(false);
     expect(dtr[dtr.length - 1]).toBe(false);
+    expect(dtr).not.toContain(true);
     expect(calls).toEqual([]);
   });
 
