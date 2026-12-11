@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { latestRecoveryRelease, macAddressesMatch, resetDeviceToRun, sha256Hex } from './usbInstall';
+import { classifyBootLog, latestRecoveryRelease, macAddressesMatch, resetDeviceToRun, sha256Hex } from './usbInstall';
 
 function fakeTransport(pid: number) {
   const rts: boolean[] = [];
@@ -31,6 +31,20 @@ describe('resetDeviceToRun', () => {
     const calls: string[] = [];
     await resetDeviceToRun(transport, { after: async (mode) => { calls.push(mode); } });
     expect(calls).toEqual(['hard_reset']);
+  });
+});
+
+describe('classifyBootLog', () => {
+  it('recognises the ESP-IDF app bootloader as a successful start', () => {
+    expect(classifyBootLog('rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)\r\nI (24) boot: ESP-IDF v6.1')).toBe('app');
+  });
+
+  it('reports download mode when the chip stayed in the ROM loader', () => {
+    expect(classifyBootLog('rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))\r\nwaiting for download')).toBe('download');
+  });
+
+  it('reports silence when no app output arrives', () => {
+    expect(classifyBootLog('')).toBe('silent');
   });
 });
 

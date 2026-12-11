@@ -73,3 +73,27 @@ export async function resetDeviceToRun(transport: Transport, loader: HardResetLo
   await transport.setRTS(false);
   await transport.setDTR(false);
 }
+
+export type BootCheck = 'app' | 'download' | 'silent';
+
+// ROM and app output are both read from the serial port after reset. The app's
+// ESP-IDF bootloader line is the proof that the installed firmware started.
+export function classifyBootLog(log: string): BootCheck {
+  if (/DOWNLOAD\(|waiting for download/.test(log)) return 'download';
+  if (/\bboot: ESP-IDF|^I \(\d+\)/m.test(log)) return 'app';
+  return 'silent';
+}
+
+export async function readBootLog(transport: Transport, durationMs: number): Promise<string> {
+  const decoder = new TextDecoder();
+  const chunks = transport.rawRead();
+  const deadline = Date.now() + durationMs;
+  let text = '';
+  while (Date.now() < deadline) {
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), deadline - Date.now()));
+    const next = await Promise.race([chunks.next(), timeout]);
+    if (!next || next.done) break;
+    text += decoder.decode(next.value, { stream: true });
+  }
+  return text;
+}

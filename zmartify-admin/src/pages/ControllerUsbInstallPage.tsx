@@ -8,11 +8,13 @@ import type { FactoryNvsExport } from '../types/api';
 import {
   arrayBufferToBinaryString,
   base64ToBinaryString,
+  classifyBootLog,
   type FirmwareFamily,
   type FirmwareReleaseEntry,
   firmwareFamilyFromDeviceId,
   latestRecoveryRelease,
   macAddressesMatch,
+  readBootLog,
   resetDeviceToRun,
   sha256Hex,
 } from '../utils/usbInstall';
@@ -21,6 +23,7 @@ const FACTORY_NVS_ADDRESS = 0x9000;
 const RECOVERY_ADDRESS = 0x0;
 const FLASH_BAUDRATE = 115200;
 const ROM_BAUDRATE = 115200;
+const BOOT_CHECK_MS = 5000;
 
 async function loadRecoveryImage(family: FirmwareFamily): Promise<{ data: string; sha256: string; version: string }> {
   const releasesResponse = await fetch(`${import.meta.env.BASE_URL}firmware/${family}/releases.json`, { cache: 'no-store' });
@@ -120,13 +123,21 @@ export function ControllerUsbInstallPage() {
 
       setStatus('Starter controlleren igen...');
       await resetDeviceToRun(transport, loader);
+      setStatus('Verificerer opstart...');
+      const bootCheck = classifyBootLog(await readBootLog(transport, BOOT_CHECK_MS));
+      if (bootCheck === 'download') {
+        throw new Error('Controlleren startede i download-mode i stedet for firmwaren. Tag USB-kablet ud, tilslut det igen og kør installationen igen.');
+      }
+      if (bootCheck === 'silent') {
+        throw new Error('Controlleren svarede ikke efter genstart. Label-data er skrevet, men opstarten er ikke bekræftet. Tag USB-kablet ud, tilslut det igen og kør installationen igen.');
+      }
       try {
         await deviceApi.markFactoryLabelInstalled(nvs.device_id, nvs.sha256, recovery.version);
       } catch (recordError) {
         const reason = recordError instanceof Error ? recordError.message : String(recordError);
         throw new Error(`Label-data er skrevet til controlleren, men kunne ikke registreres på serveren: ${reason}`);
       }
-      setStatus('Installation færdig. Fjern USB-kablet og tilslut controllerens normale strøm. Onboarding er nu klar.');
+      setStatus('Installation færdig. Controlleren er startet og opstart er bekræftet. Onboarding er nu klar.');
     } catch (errorValue) {
       const message = errorValue instanceof Error ? errorValue.message : String(errorValue);
       setError(message);
