@@ -7,7 +7,8 @@ import { toIrrigationFeedback } from '../utils/irrigationErrors';
 import { useIrrigationRunState } from '../hooks/useIrrigationRunState';
 import { useAccess } from '../auth/AccessContext';
 
-const durations = [5, 10, 15, 20, 30, 45];
+const durations = [30, 60, 300, 600, 900, 1800];
+const formatDuration = (seconds: number) => (seconds < 60 ? `${seconds} sec` : `${seconds / 60} min`);
 const ZONE_END_GRACE_MS = 3000;
 
 const zoneKey = (deviceId: string, zoneRef: string) => `${deviceId}:${zoneRef}`;
@@ -19,7 +20,7 @@ export function IrrigationManualPage() {
   const [queue, setQueue] = useState<string[]>([]);
   const [activeKey, setActiveKey] = useState('');
   const [activeDeadline, setActiveDeadline] = useState(0);
-  const [duration, setDuration] = useState(10);
+  const [duration, setDuration] = useState(600);
   const [feedback, setFeedback] = useState('');
   const [lastCommandId, setLastCommandId] = useState('');
   const [traceRows, setTraceRows] = useState<MobileEvent[]>([]);
@@ -93,11 +94,11 @@ export function IrrigationManualPage() {
     const name = zoneRun.zone.name || zoneRun.zone.local_ref;
     sawRunningRef.current = false;
     setActiveKey(key);
-    setActiveDeadline(Date.now() + duration * 60_000 + ZONE_END_GRACE_MS);
+    setActiveDeadline(Date.now() + duration * 1000 + ZONE_END_GRACE_MS);
     try {
-      const result = await startZone(zoneRun.deviceId, zoneRun.zoneRef, duration * 60);
+      const result = await startZone(zoneRun.deviceId, zoneRun.zoneRef, duration);
       setLastCommandId(typeof result.command_id === 'string' ? result.command_id : '');
-      setFeedback(`Starting ${name} for ${duration} minutes.`);
+      setFeedback(`Starting ${name} for ${formatDuration(duration)}.`);
     } catch (error) {
       setFeedback(toIrrigationFeedback(error));
     }
@@ -229,7 +230,7 @@ export function IrrigationManualPage() {
                   className={`rounded-xl px-3 py-2 border text-sm font-semibold ${duration === value ? 'border-teal-500 bg-teal-50' : 'border-slate-200'}`}
                   onClick={() => setDuration(value)}
                 >
-                  {value} min
+                  {formatDuration(value)}
                 </button>
               ))}
             </div>
@@ -239,7 +240,7 @@ export function IrrigationManualPage() {
             <p className="text-sm text-muted">Run</p>
             <p className="text-base mt-1 font-semibold">
               {selectedKeys.length
-                ? `${selectedKeys.length} zone${selectedKeys.length === 1 ? '' : 's'} · ${duration} minutes each, one at a time`
+                ? `${selectedKeys.length} zone${selectedKeys.length === 1 ? '' : 's'} · ${formatDuration(duration)} each, one at a time`
                 : 'Select zones to run'}
             </p>
             {activeKey ? (
