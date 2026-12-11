@@ -151,8 +151,8 @@ export function SiteMembersPage() {
                 </IonItem>
                 <IonItem>
                   <IonSelect label="Site role" labelPlacement="stacked" value={newRole} interface="popover" onIonChange={(event) => setNewRole(String(event.detail.value))}>
-                    <IonSelectOption value="owner">Owner</IonSelectOption>
-                    <IonSelectOption value="user">User</IonSelectOption>
+                    <IonSelectOption value="owner">Homeowner</IonSelectOption>
+                    <IonSelectOption value="user">Regular user</IonSelectOption>
                     <IonSelectOption value="viewer">Viewer</IonSelectOption>
                   </IonSelect>
                 </IonItem>
@@ -174,8 +174,8 @@ export function SiteMembersPage() {
                   </IonItem>
                   <IonItem>
                     <IonSelect label="Site role" labelPlacement="stacked" value={newRole} interface="popover" onIonChange={(event) => setNewRole(String(event.detail.value))}>
-                      <IonSelectOption value="owner">Owner</IonSelectOption>
-                      <IonSelectOption value="user">User</IonSelectOption>
+                      <IonSelectOption value="owner">Homeowner</IonSelectOption>
+                      <IonSelectOption value="user">Regular user</IonSelectOption>
                       <IonSelectOption value="viewer">Viewer</IonSelectOption>
                     </IonSelect>
                   </IonItem>
@@ -195,8 +195,8 @@ export function SiteMembersPage() {
                     <p className="text-sm text-muted">{member.username}{member.email ? ` - ${member.email}` : ''}</p>
                     <IonItem>
                       <IonSelect label="Role" labelPlacement="stacked" value={member.role} interface="popover" onIonChange={(event) => void updateMember(member, { role: String(event.detail.value) })}>
-                        <IonSelectOption value="owner">Owner</IonSelectOption>
-                        <IonSelectOption value="user">User</IonSelectOption>
+                        <IonSelectOption value="owner">Homeowner</IonSelectOption>
+                        <IonSelectOption value="user">Regular user</IonSelectOption>
                         <IonSelectOption value="viewer">Viewer</IonSelectOption>
                       </IonSelect>
                     </IonItem>
