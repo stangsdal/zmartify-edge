@@ -999,6 +999,50 @@ def test_mobile_site_owner_sees_assigned_property(monkeypatch, tmp_path: Path):
     assert detail.json()["site_slug"] == "site-owner"
 
 
+def test_legacy_devices_list_scoped_to_site_owner(monkeypatch, tmp_path: Path):
+    client = _client(monkeypatch, tmp_path)
+    emergency = {"Authorization": "Bearer emergency-token"}
+
+    domain = client.post("/domains", headers=emergency, json={"slug": "devlist-house", "name": "Devlist House"})
+    assert domain.status_code == 201
+    domain_id = domain.json()["id"]
+    site_ids = {}
+    for slug in ("site-mine", "site-other"):
+        site = client.post(f"/domains/{domain_id}/sites", headers=emergency, json={"slug": slug, "name": slug})
+        assert site.status_code == 201
+        site_ids[slug] = site.json()["id"]
+
+    for device_id, slug in (("ctrl-mine", "site-mine"), ("ctrl-other", "site-other")):
+        create = client.post(
+            "/devices",
+            headers=emergency,
+            json={"device_id": device_id, "display_name": device_id, "mac": f"AA:BB:CC:DD:EE:{device_id[-2:].upper()}", "firmware_version": "0.1.2"},
+        )
+        assert create.status_code == 201
+        assign = client.post(f"/devices/{device_id}/assign-site", headers=emergency, json={"site_id": site_ids[slug]})
+        assert assign.status_code == 200
+
+    user = client.post(
+        "/users",
+        headers=emergency,
+        json={"username": "devlist-owner", "display_name": "Devlist Owner", "password": "VeryStrongPass123!", "roles": []},
+    )
+    assert user.status_code == 201
+    _grant_site_membership(user.json()["id"], site_ids["site-mine"], "owner")
+
+    login = client.post("/auth/login", json={"username": "devlist-owner", "password": "VeryStrongPass123!"})
+    assert login.status_code == 200
+    owner_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    owner_devices = client.get("/devices", headers=owner_headers)
+    assert owner_devices.status_code == 200
+    assert [item["device_id"] for item in owner_devices.json()] == ["ctrl-mine"]
+
+    admin_devices = client.get("/devices", headers=emergency)
+    assert admin_devices.status_code == 200
+    assert {item["device_id"] for item in admin_devices.json()} >= {"ctrl-mine", "ctrl-other"}
+
+
 def test_mobile_site_user_can_change_setpoint(monkeypatch, tmp_path: Path):
     client = _client(monkeypatch, tmp_path)
     emergency = {"Authorization": "Bearer emergency-token"}

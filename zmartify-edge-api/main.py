@@ -752,8 +752,15 @@ def api_claim_device(payload: DeviceClaimIn, request: Request) -> dict:
 
 @app.get("/devices", response_model=list[DeviceOut])
 def api_list_devices(request: Request) -> list[dict]:
-    _require_global_administrator(request)
-    return list_devices()
+    auth_user = getattr(request.state, "auth_user", None)
+    if auth_user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="authentication required")
+    site_ids = accessible_site_ids(auth_user)
+    return [
+        item
+        for item in list_devices()
+        if site_ids is None or (item.get("site_id") is not None and int(item["site_id"]) in site_ids)
+    ]
 
 
 @app.get("/devices/{device_id}", response_model=DeviceOut)
