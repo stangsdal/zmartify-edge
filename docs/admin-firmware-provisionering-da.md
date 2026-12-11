@@ -19,7 +19,7 @@ Hver controller flashes med factory-NVS, som indeholder dens identitet og pairin
 1. Generér factory-NVS med `scripts/generate_factory_nvs.py` i firmware-repositoriet (`zmartify-hvac-ahc9000` eller `zmartify-hvac-nilan`). Scriptet læser `ZMART_EDGE_FACTORY_PAIRING_KEY`.
 2. Flash factory-NVS sammen med firmwaren. Controlleren skal have factory-NVS, ellers kan Bluetooth-onboarding ikke starte.
 3. Hent `labels.csv` under **Controllers → Fleet** som global administrator. Filen indeholder MAC-adresse og factory-pairingkode for hver controller.
-4. Udskriv labels til controllerne, så app-brugeren kan scanne dem.
+4. Udskriv labels til controllerne, så app-brugeren kan scanne dem. Labels kan også udskrives direkte fra admin-siden med **Print til Niimbot** (se afsnit 2b).
 
 Hvis labels-download giver `503: factory pairing export is not configured`, mangler `ZMART_EDGE_FACTORY_PAIRING_KEY` i serverens `.env`. Ret ikke nøglen uden at tale med udvikleren. Allerede flashede controllere kan så ikke bruge deres pairingkoder.
 
@@ -44,6 +44,24 @@ Hvis siden viser en fejl, må controlleren ikke sendes ud:
 
 Hvis controlleren har en tydelig mærkat med MAC-adressen, kan den bruges i stedet for det ID, installationen viser.
 
+## 2b. Vis QR-kode, hvis controlleren ikke har label
+
+Hvis controlleren mangler en fysisk label, kan app-brugeren stadig onboarde den med en QR-kode, som vises på skærmen i admin-siden. Det kræver admin-adgang.
+
+1. Åbn **Controllers** og vælg controlleren i listen. Panelet til højre viser controllerens status, MAC-adresse og label-data.
+2. Klik på **Vis QR-kode**.
+3. QR-koden vises med **Label-kode** under sig.
+
+![Controllers-listen med knapperne Add controller, Vis QR-kode og USB-installation](images/admin-controller-qr/controllers-list.png)
+
+Ved **Print til Niimbot** udskrives en 40×12 mm label med QR-koden, controllerens navn og MAC-adressen. Det kræver en Niimbot D110_M og Bluetooth i browseren. Browseren kan først bede om at parre printeren. Derefter bruger den samme forbindelse ved næste udskrift, så printeren ikke skal parres igen. Hvis printeren ikke findes, vises en liste over printere, du kan vælge.
+
+![QR-kode og knappen Print til Niimbot i controllerens panel](images/admin-controller-qr/qr-and-print.png)
+
+Når controlleren er tilføjet, kan du også oprette den nye controller med **Add controller** og **Start USB-installation** (afsnit 2). Vælg controllertypen først, og klik derefter på **Start USB-installation**.
+
+![Add controller med valg af controllertype og knapperne Start USB-installation og Færdig](images/admin-controller-qr/add-controller.png)
+
 ## 3. Opret onboarding og staging af claim-kode
 
 1. Log ind på `https://app.zmartify.dk`.
@@ -51,7 +69,7 @@ Hvis controlleren har en tydelig mærkat med MAC-adressen, kan den bruges i sted
 3. Indsæt MAC-adressen eller det fulde enheds-ID. Eksempel: `AA:BB:CC:DD:EE:FF`.
 4. Kontrollér eller ret controllerens navn.
 5. Vælg domæne og installation.
-6. Notér den viste sekscifrede claim-kode, og giv den til app-brugeren.
+6. Notér den viste sekscifrede claim-kode, og giv den til app-brugeren. App-brugeren kan også scanne controllerens QR-kode fra admin-skærmen (afsnit 2b) i stedet for at taste koden.
 7. Vælg **Stage controller**.
 
 Staging gemmer enheds-ID, MAC og den afledte identitet. Claim-koden gemmes kun som SHA-256-hash, er bundet til enheds-ID'et, udløber efter 10 minutter og slettes, når controlleren har fået sine credentials.
