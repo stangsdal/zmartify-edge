@@ -23,18 +23,26 @@ Hver controller flashes med factory-NVS, som indeholder dens identitet og pairin
 
 Hvis labels-download giver `503: factory pairing export is not configured`, mangler `ZMART_EDGE_FACTORY_PAIRING_KEY` i serverens `.env`. Ret ikke nøglen uden at tale med udvikleren. Allerede flashede controllere kan så ikke bruge deres pairingkoder.
 
-## 2. Læs controllerens identitet via USB
+## 2. Installer controlleren via USB (Add controller)
 
-Start fra **Controllers → Add controller** (kun for fleet managers) og vælg NILAN eller AHC9000. USB-installationen åbnes da med den rigtige controllertype valgt. Vælg LAN-onboarding for en controller, der allerede findes på netværket.
+Start fra **Controllers → Add controller** (kun for fleet managers) og vælg **NILAN (USB installation)** eller **AHC9000 (USB installation)**. Vælg LAN-onboarding for en controller, der allerede findes på netværket.
 
-1. Åbn `https://app.zmartify.dk/app/firmware/ahc9000/index.html` i Chrome eller Edge.
-2. Afbryd controllerens eksterne strøm. USB og terminalforsyning må ikke være tilsluttet samtidigt.
-3. Forbind controllerens USB-C-port direkte til computeren med et USB-datakabel.
-4. Vælg **Læs controller-ID**, vælg controllerens USB-port og klik **Connect**.
-5. Kopiér den viste MAC-adresse eller det fulde enheds-ID.
-6. Fjern USB-kablet, og tilslut controllerens normale strømforsyning.
+1. Afbryd controllerens eksterne strøm. USB og terminalforsyning må ikke være tilsluttet samtidigt.
+2. Forbind controllerens USB-C-port direkte til computeren med et USB-datakabel.
+3. Åbn `https://app.zmartify.dk/app/` i Chrome eller Edge, og vælg **Start USB-installation**.
+4. Vælg controllerens USB-port i browserens liste.
 
-**Læs controller-ID** aflæser den permanente MAC-adresse fra ESP32-S3 og frigiver USB-porten bagefter. Handlingen installerer ikke firmware og sletter ingen konfiguration. Hvis controlleren har en tydelig mærkat med MAC-adressen, kan den bruges i stedet.
+Installationen registrerer controlleren og henter dens label-data. Derefter skrives recovery-firmware og label-data til controlleren, og controlleren genstarter automatisk. Strømmen skal ikke tages ud og sættes i igen.
+
+Installationen læser controllerens log i 5 sekunder for at bekræfte opstarten. Controlleren er først klar, når siden viser **Installation færdig. Controlleren er startet og opstart er bekræftet.** Tag derefter USB-kablet ud, og tilslut normal strøm. Controlleren er klar til onboarding.
+
+Hvis siden viser en fejl, må controlleren ikke sendes ud:
+
+- **Controlleren startede i download-mode**: Tag USB-kablet ud, tilslut det igen, og kør installationen igen.
+- **Controlleren svarede ikke efter genstart**: Label-data er skrevet, men opstarten er ikke bekræftet. Kør installationen igen. Hvis den fejler igen, skal controlleren undersøges, før den sendes ud.
+- **MAC-adressen matcher ikke**: Porten tilhører en anden controller. Vælg den rigtige USB-port.
+
+Hvis controlleren har en tydelig mærkat med MAC-adressen, kan den bruges i stedet for det ID, installationen viser.
 
 ## 3. Opret onboarding og staging af claim-kode
 
@@ -69,14 +77,14 @@ Controlleren henter selv firmwaren via sin egen OTA-poll. Serveren sender ikke e
 
 Brug USB-recovery, hvis LAN-nulstilling ikke er mulig, eller hvis factory-pairingkoden er væk.
 
-1. Åbn firmwarebiblioteket på `https://app.zmartify.dk/app/firmware/index.html` i Chrome eller Edge, og vælg Zmartify AHC9000 eller NILAN.
-2. Afbryd controllerens eksterne strøm. USB og terminalforsyning må ikke være tilsluttet samtidigt.
-3. Forbind controlleren til computeren med et USB-datakabel.
-4. Vælg **Læs controller-ID**, vælg controllerens USB-port, og kopiér MAC-adressen eller enheds-ID'et.
-5. Vælg **Installer recovery-firmware**, vælg den samme USB-port igen, og bekræft sletning/installering.
-6. Fjern USB efter installationen, tilslut normal strøm, og start onboarding forfra med det kopierede ID (afsnit 3).
+USB-recovery bruger samme flow som USB-installationen i afsnit 2. Der er ingen separat knap til recovery.
 
-Recovery-installationen sletter Wi-Fi, MQTT-oplysninger og onboarding fra NVS. En normal OTA-opdatering bevarer disse oplysninger. Derfor skal factory-NVS og labels være på plads igen, før controlleren kan onboardes.
+1. Start fra **Controllers → Add controller** og vælg den relevante controllertype (NILAN eller AHC9000 USB installation).
+2. Følg trinene i afsnit 2, og vælg **Start USB-installation**.
+3. Vent på bekræftelsen om, at controlleren er startet. Tag derefter USB-kablet ud, og tilslut normal strøm.
+4. Start onboarding forfra med det enheds-ID, installationen registrerede (afsnit 3).
+
+Recovery-installationen erstatter firmwaren og label-data. En normal OTA-opdatering bevarer controllerens konfiguration. Derfor skal factory-NVS og labels være på plads igen, før controlleren kan onboardes.
 
 Hvis USB-porten ikke vises, hold **BOOT** inde, tryk kort på **RESET**, slip RESET og slip derefter BOOT. Prøv installationen igen. På macOS kan Waveshares CH34x-driver være nødvendig.
 
