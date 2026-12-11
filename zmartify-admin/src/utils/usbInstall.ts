@@ -71,4 +71,5 @@ export async function resetDeviceToRun(transport: Transport, loader: HardResetLo
   await transport.setRTS(true);
   await wait();
   await transport.setRTS(false);
+  await transport.setDTR(false);
 }

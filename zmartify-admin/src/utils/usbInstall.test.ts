@@ -3,23 +3,26 @@ import { latestRecoveryRelease, macAddressesMatch, resetDeviceToRun, sha256Hex }
 
 function fakeTransport(pid: number) {
   const rts: boolean[] = [];
+  const dtr: boolean[] = [];
   return {
     rts,
+    dtr,
     transport: {
       getPid: () => pid,
       setRTS: async (state: boolean) => { rts.push(state); },
-      setDTR: async () => undefined,
+      setDTR: async (state: boolean) => { dtr.push(state); },
     } as never,
   };
 }
 
 describe('resetDeviceToRun', () => {
-  it('pulses RTS and leaves the ESP32-S3 USB-JTAG chip running', async () => {
-    const { rts, transport } = fakeTransport(0x1001);
+  it('pulses EN and releases GPIO0 so the ESP32-S3 USB-JTAG chip boots the app', async () => {
+    const { rts, dtr, transport } = fakeTransport(0x1001);
     const calls: string[] = [];
     await resetDeviceToRun(transport, { after: async (mode) => { calls.push(mode); } });
     expect(rts).toContain(true);
     expect(rts[rts.length - 1]).toBe(false);
+    expect(dtr[dtr.length - 1]).toBe(false);
     expect(calls).toEqual([]);
   });
 
