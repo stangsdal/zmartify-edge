@@ -3,7 +3,7 @@ import { IonContent, IonPage } from '@ionic/react';
 import { NavLink } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
 import { SiteSelector } from '../components/SiteSelector';
-import { IrrigationZone, mobileApi, MobileEvent, MobileSiteSummary } from '../api/mobile';
+import { IrrigationZone, mobileApi, MobileEvent } from '../api/mobile';
 import { commandsApi } from '../api/commands';
 import { toIrrigationFeedback } from '../utils/irrigationErrors';
 import { isIrrigationRuntimeActive } from '../utils/irrigationRuntime';
@@ -45,7 +45,6 @@ const extractFromPayload = (payload: unknown, keys: string[]): number | null => 
 
 export function IrrigationOverviewPage() {
   const { context, selectedSiteId, selectSite, can } = useAccess();
-  const [sites, setSites] = useState<MobileSiteSummary[]>([]);
   const selectedSite = selectedSiteId ? String(selectedSiteId) : '';
   const [events, setEvents] = useState<MobileEvent[]>([]);
   const [busyAction, setBusyAction] = useState('');
@@ -63,8 +62,6 @@ export function IrrigationOverviewPage() {
 
   useEffect(() => {
     const loadSites = async () => {
-      const response = await mobileApi.listSites();
-      setSites(response.sites || []);
       const eventResponse = await mobileApi.listEvents(80);
       setEvents(eventResponse.events || []);
     };
@@ -141,7 +138,7 @@ export function IrrigationOverviewPage() {
         <div className="space-y-4 pb-20 lg:pb-8">
           <SiteSelector
             label="Site"
-            options={sites.map((site) => ({ site_id: site.site_id, site_name: site.site_name }))}
+            options={(context?.sites || []).map((site) => ({ site_id: String(site.id), site_name: site.name }))}
             value={selectedSite}
             onChange={(siteId) => selectSite(Number(siteId))}
           />
