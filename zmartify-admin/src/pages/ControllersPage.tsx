@@ -48,6 +48,7 @@ import {
 
 type ControllersPageProps = {
   canManageFleet: boolean;
+  canOnboard: boolean;
 };
 
 type BulkDeployResult = {
@@ -176,7 +177,7 @@ function ControllerFirmwarePanel({ device, releases }: { device: Device; release
   );
 }
 
-export function ControllersPage({ canManageFleet }: ControllersPageProps) {
+export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageProps) {
   const history = useHistory();
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [devices, setDevices] = useState<Device[]>([]);
@@ -391,7 +392,7 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
     <IonPage>
       <AppHeader title="Controllers" subtitle="Onboarding, fleet operations and firmware releases" />
       <IonContent className="ion-padding">
-        {canManageFleet ? <PageSubNav items={systemsHubNav} /> : null}
+        {canManageFleet || canOnboard ? <PageSubNav items={systemsHubNav} /> : null}
         <IonLoading isOpen={busy} message="Processing..." />
         <IonModal isOpen={showLanReset} onDidDismiss={() => setShowLanReset(false)}>
           <IonHeader>
@@ -426,12 +427,12 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
 
         <div className="controllers-workspace">
           {notice ? <p className="controller-message controller-message--success">{notice}</p> : null}
-          {canManageFleet ? (
+          {canManageFleet || canOnboard ? (
             <div className="controller-actions">
               <IonButton onClick={() => setShowAddMenu(true)}>
                 <IonIcon slot="start" icon={addOutline} /> Add controller
               </IonButton>
-              {Capacitor.isNativePlatform() ? (
+              {canManageFleet && Capacitor.isNativePlatform() ? (
                 <IonButton fill="outline" color="danger" onClick={() => setShowLanReset(true)}>Reset controller on LAN</IonButton>
               ) : null}
             </div>
@@ -582,8 +583,12 @@ export function ControllersPage({ canManageFleet }: ControllersPageProps) {
           onDidDismiss={() => setShowAddMenu(false)}
           header="Add controller"
           buttons={[
-            { text: 'NILAN (USB installation)', handler: () => history.push('/app/devices/new/usb-install?family=nilan') },
-            { text: 'AHC9000 (USB installation)', handler: () => history.push('/app/devices/new/usb-install?family=ahc9000') },
+            ...(canManageFleet
+              ? [
+                { text: 'NILAN (USB installation)', handler: () => history.push('/app/devices/new/usb-install?family=nilan') },
+                { text: 'AHC9000 (USB installation)', handler: () => history.push('/app/devices/new/usb-install?family=ahc9000') },
+              ]
+              : []),
             ...(Capacitor.isNativePlatform()
               ? [{ text: 'Controller on the LAN (network onboarding)', handler: () => history.push('/app/onboarding/discover') }]
               : []),

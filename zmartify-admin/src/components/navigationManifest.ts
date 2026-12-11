@@ -65,6 +65,7 @@ export const navigationManifest: NavigationItem[] = [
       `${context.appBase}/more/integrations`,
       `${context.appBase}/admin/system`,
       `${context.appBase}/more/system`,
+      `${context.appBase}/admin/audit-log`,
     ],
   },
   {

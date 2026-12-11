@@ -86,6 +86,30 @@ def test_domain_site_device_crud(monkeypatch, tmp_path):
     assert len(list_domains()) == 0
 
 
+def test_site_names_are_unique_per_domain(monkeypatch, tmp_path):
+    _set_db(monkeypatch, tmp_path)
+
+    domain = create_domain("house", "Main House")
+    other_domain = create_domain("cabin", "Cabin")
+    site = create_site(domain["id"], "main-house", "Main House")
+    other = create_site(domain["id"], "annex", "Annex")
+
+    try:
+        create_site(domain["id"], "second", "  main house ")
+        assert False, "expected conflict on normalised name"
+    except RegistryConflictError:
+        pass
+
+    try:
+        update_site(other["id"], name="MAIN HOUSE")
+        assert False, "expected conflict on rename"
+    except RegistryConflictError:
+        pass
+
+    assert update_site(site["id"], name="Main House")["name"] == "Main House"
+    assert create_site(other_domain["id"], "main-house", "Main House")["name"] == "Main House"
+
+
 def test_create_device_distinguishes_hvac_controller_families(monkeypatch, tmp_path):
     _set_db(monkeypatch, tmp_path)
 

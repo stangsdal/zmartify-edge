@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS sites (
     UNIQUE(domain_id, slug),
     FOREIGN KEY(domain_id) REFERENCES domains(id) ON DELETE CASCADE
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sites_domain_name_unique ON sites(domain_id, lower(trim(name)));
 
 CREATE TABLE IF NOT EXISTS devices (
     id BIGSERIAL PRIMARY KEY,

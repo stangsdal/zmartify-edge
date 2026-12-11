@@ -284,6 +284,7 @@ def create_site(
         exists = conn.execute("SELECT 1 FROM domains WHERE id = ?", (domain_id,)).fetchone()
         if exists is None:
             raise RegistryNotFoundError("domain not found")
+        _ensure_site_name_available(conn, domain_id, name)
 
         try:
             cur = conn.execute(
@@ -291,7 +292,7 @@ def create_site(
                 (_new_uuid(), domain_id, slug, name, address, latitude, longitude),
             )
         except sqlite3.IntegrityError as exc:
-            raise RegistryConflictError("site slug already exists in this domain") from exc
+            raise RegistryConflictError("site slug or name already exists in this domain") from exc
 
         row = conn.execute(
             "SELECT id, uuid, domain_id, slug, name, address, latitude, longitude, created_at FROM sites WHERE id = ?",
@@ -328,6 +329,15 @@ def get_site(site_id: int) -> dict[str, Any]:
         return result
 
 
+def _ensure_site_name_available(conn: Any, domain_id: int, name: str, exclude_site_id: int | None = None) -> None:
+    row = conn.execute(
+        "SELECT 1 FROM sites WHERE domain_id = ? AND lower(trim(name)) = lower(trim(?)) AND id != ? LIMIT 1",
+        (domain_id, name, exclude_site_id if exclude_site_id is not None else -1),
+    ).fetchone()
+    if row is not None:
+        raise RegistryConflictError("site name already exists in this domain")
+
+
 def update_site(
     site_id: int,
     *,
@@ -337,6 +347,10 @@ def update_site(
     longitude: float | None = None,
 ) -> dict[str, Any]:
     with get_connection() as conn:
+        current = conn.execute("SELECT domain_id FROM sites WHERE id = ?", (site_id,)).fetchone()
+        if current is None:
+            raise RegistryNotFoundError("site not found")
+        _ensure_site_name_available(conn, current["domain_id"], name, exclude_site_id=site_id)
         cur = conn.execute(
             "UPDATE sites SET name = ?, address = ?, latitude = ?, longitude = ? WHERE id = ?",
             (name, address, latitude, longitude, site_id),

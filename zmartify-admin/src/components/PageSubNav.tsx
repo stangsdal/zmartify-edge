@@ -34,14 +34,10 @@ export const systemsHubNav: PageSubNavItem[] = [
   { label: 'Firmware library', path: '/app/more/firmware' },
   { label: 'Integrations', path: '/app/integrations', altPath: '/app/more/integrations' },
   { label: 'System', path: '/app/admin/system', altPath: '/app/more/system' },
+  { label: 'Audit log', path: '/app/admin/audit-log' },
 ];
 
 export const sitesHubNav: PageSubNavItem[] = [
   { label: 'Overview', path: '/app/admin/sites' },
   { label: 'Site members', path: '/app/more/members' },
-];
-
-export const systemHubNav: PageSubNavItem[] = [
-  { label: 'Overview', path: '/app/admin/system', altPath: '/app/more/system' },
-  { label: 'Audit log', path: '/app/admin/audit-log' },
 ];

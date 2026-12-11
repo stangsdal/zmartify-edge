@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+
 export type FirmwareCatalogController = {
   id: string;
   name: string;
@@ -42,7 +44,10 @@ type EspWebToolsManifest = {
   }>;
 };
 
-const firmwareRoot = '/app/firmware/';
+const firmwareRoot = Capacitor.isNativePlatform()
+  // The native app runs from capacitor://localhost, so firmware must come from the public host.
+  ? 'https://app.zmartify.dk/app/firmware/'
+  : '/app/firmware/';
 
 export async function loadFirmwareCatalog(): Promise<FirmwareCatalogRelease[]> {
   const catalogResponse = await fetch(`${firmwareRoot}catalog.json`, { cache: 'no-store' });

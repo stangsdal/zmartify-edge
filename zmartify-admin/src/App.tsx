@@ -454,7 +454,7 @@ export function App() {
           <Route
             exact
             path={`${appBase}/more/controllers`}
-              render={() => requireCapability(<ControllersPage canManageFleet={isAdmin} />, canUseOwnerTools)}
+              render={() => requireCapability(<ControllersPage canManageFleet={isAdmin} canOnboard={canUseOwnerTools} />, canUseOwnerTools)}
           />
           <Route
             exact
