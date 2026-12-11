@@ -43,6 +43,12 @@ describe('classifyBootLog', () => {
     expect(classifyBootLog('rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))\r\nwaiting for download')).toBe('download');
   });
 
+  it('ignores stale download-mode output from before the latest boot', () => {
+    const stale = 'rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))\r\nwaiting for download\r\n';
+    const app = 'rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)\r\nI (24) boot: ESP-IDF v6.1';
+    expect(classifyBootLog(stale + app)).toBe('app');
+  });
+
   it('reports silence when no app output arrives', () => {
     expect(classifyBootLog('')).toBe('silent');
   });

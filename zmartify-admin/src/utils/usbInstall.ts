@@ -78,9 +78,13 @@ export type BootCheck = 'app' | 'download' | 'silent';
 
 // ROM and app output are both read from the serial port after reset. The app's
 // ESP-IDF bootloader line is the proof that the installed firmware started.
+// Only the most recent boot counts: the browser may still hold ROM output from
+// the earlier download-mode connection, which is before the latest "rst:" line.
 export function classifyBootLog(log: string): BootCheck {
-  if (/DOWNLOAD\(|waiting for download/.test(log)) return 'download';
-  if (/\bboot: ESP-IDF|^I \(\d+\)/m.test(log)) return 'app';
+  const resets = [...log.matchAll(/rst:0x/g)];
+  const lastBoot = resets.length ? log.slice(resets[resets.length - 1].index) : log;
+  if (/DOWNLOAD\(|waiting for download/.test(lastBoot)) return 'download';
+  if (/\bboot: ESP-IDF|^I \(\d+\)/m.test(lastBoot)) return 'app';
   return 'silent';
 }
 
