@@ -32,6 +32,8 @@ export const systemsHubNav: PageSubNavItem[] = [
   { label: 'Overview', path: '/app/systems' },
   { label: 'Controllers', path: '/app/more/controllers' },
   { label: 'Firmware library', path: '/app/more/firmware' },
+  { label: 'Integrations', path: '/app/integrations', altPath: '/app/more/integrations' },
+  { label: 'System', path: '/app/admin/system', altPath: '/app/more/system' },
 ];
 
 export const sitesHubNav: PageSubNavItem[] = [

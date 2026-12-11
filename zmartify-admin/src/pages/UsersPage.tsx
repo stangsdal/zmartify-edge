@@ -358,8 +358,8 @@ export function UsersPage() {
             ) : siteMemberships.map((membership) => (
               <IonItem key={membership.id}>
                 <IonSelect label={membership.siteName} labelPlacement="stacked" value={membership.role} interface="popover" onIonChange={(event) => void updateSiteRole(membership, String(event.detail.value))}>
-                  <IonSelectOption value="owner">Owner</IonSelectOption>
-                  <IonSelectOption value="user">User</IonSelectOption>
+                  <IonSelectOption value="owner">Homeowner</IonSelectOption>
+                  <IonSelectOption value="user">Regular user</IonSelectOption>
                   <IonSelectOption value="viewer">Viewer</IonSelectOption>
                 </IonSelect>
               </IonItem>

@@ -53,10 +53,20 @@ describe('navigation manifest', () => {
     expect(activeNavigationItemId(pathname, items)).toBe(expectedId);
   });
 
-  it('keeps More active for nested desktop tools', () => {
+  it('keeps Systems active for controllers and the grouped Integrations and System pages', () => {
     const items = navigationForLayout(context({ isAdministrator: true }), 'desktop');
 
-    expect(activeNavigationItemId('/app/more/controllers', items)).toBe('more');
+    expect(activeNavigationItemId('/app/more/controllers', items)).toBe('platform-systems');
+    expect(activeNavigationItemId('/app/integrations', items)).toBe('platform-systems');
+    expect(activeNavigationItemId('/app/admin/system', items)).toBe('platform-systems');
+  });
+
+  it('puts Profile in the desktop main menu and removes standalone Integrations and System items', () => {
+    const ids = navigationForLayout(context({ isAdministrator: true }), 'desktop').map((item) => item.id);
+
+    expect(ids).toContain('profile');
+    expect(ids).not.toContain('integrations');
+    expect(ids).not.toContain('system');
   });
 
   it('keeps More active for nested tools without a dedicated mobile item', () => {

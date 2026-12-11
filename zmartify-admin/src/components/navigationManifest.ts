@@ -5,6 +5,7 @@ import {
   homeOutline,
   layersOutline,
   peopleOutline,
+  personCircleOutline,
   settingsOutline,
   waterOutline,
 } from 'ionicons/icons';
@@ -26,6 +27,8 @@ export type NavigationItem = {
   layouts: NavigationLayout[];
   route: (context: NavigationContext) => string;
   visibleWhen: (context: NavigationContext) => boolean;
+  /** Additional routes that keep this item highlighted, e.g. hub sub-pages. */
+  activePaths?: (context: NavigationContext) => string[];
 };
 
 const hasMultipleProducts = (context: NavigationContext) => context.hasHvac && context.hasIrrigation;
@@ -55,35 +58,43 @@ export const navigationManifest: NavigationItem[] = [
   },
   {
     id: 'platform-systems', label: 'Systems', icon: hardwareChipOutline, layouts: ['desktop'], route: (context) => `${context.appBase}/systems`, visibleWhen: (context) => context.isAdministrator,
+    activePaths: (context) => [
+      `${context.appBase}/more/controllers`,
+      `${context.appBase}/more/firmware`,
+      `${context.appBase}/integrations`,
+      `${context.appBase}/more/integrations`,
+      `${context.appBase}/admin/system`,
+      `${context.appBase}/more/system`,
+    ],
   },
   {
     id: 'users', label: 'Users', icon: peopleOutline, layouts: ['desktop'], route: (context) => `${context.appBase}/admin/users`, visibleWhen: (context) => context.isAdministrator,
   },
   {
-    id: 'integrations', label: 'Integrations', icon: layersOutline, layouts: ['desktop'], route: (context) => `${context.appBase}/integrations`, visibleWhen: (context) => context.isAdministrator,
-  },
-  {
-    id: 'system', label: 'System', icon: settingsOutline, layouts: ['desktop'], route: (context) => `${context.appBase}/admin/system`, visibleWhen: (context) => context.isAdministrator,
+    id: 'profile', label: 'Profile', icon: personCircleOutline, layouts: ['desktop'], route: (context) => `${context.appBase}/more/profile`, visibleWhen: () => true,
   },
   {
     id: 'more', label: 'More', icon: settingsOutline, layouts: ['mobile', 'desktop'], route: (context) => `${context.appBase}/more`, visibleWhen: () => true,
   },
 ];
 
-export function navigationForLayout(context: NavigationContext, layout: NavigationLayout): Array<NavigationItem & { path: string }> {
+export type ResolvedNavigationItem = Pick<NavigationItem, 'id'> & { path: string; activePaths?: string[] };
+
+export function navigationForLayout(context: NavigationContext, layout: NavigationLayout): Array<Omit<NavigationItem, 'activePaths'> & ResolvedNavigationItem> {
   return navigationManifest
     .filter((item) => item.layouts.includes(layout) && item.visibleWhen(context))
-    .map((item) => ({ ...item, path: item.route(context) }));
+    .map((item) => ({
+      ...item,
+      path: item.route(context),
+      activePaths: item.activePaths?.(context),
+    }));
 }
 
-export function isNavigationItemActive(pathname: string, item: Pick<NavigationItem, 'id'> & { path: string }): boolean {
-  return pathname === item.path || pathname.startsWith(`${item.path}/`);
+export function isNavigationItemActive(pathname: string, item: ResolvedNavigationItem): boolean {
+  return [item.path, ...(item.activePaths ?? [])].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-export function activeNavigationItemId(
-  pathname: string,
-  items: Array<Pick<NavigationItem, 'id'> & { path: string }>,
-): string | undefined {
+export function activeNavigationItemId(pathname: string, items: ResolvedNavigationItem[]): string | undefined {
   return items
     .filter((item) => isNavigationItemActive(pathname, item))
     .sort((left, right) => right.path.length - left.path.length)[0]?.id;

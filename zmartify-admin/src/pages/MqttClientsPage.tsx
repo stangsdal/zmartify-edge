@@ -18,6 +18,7 @@ import {
 } from '@ionic/react';
 import { mqttClientApi } from '../api/mqttClients';
 import { domainApi } from '../api/domains';
+import { PageSubNav, systemsHubNav } from '../components/PageSubNav';
 import { MqttClient, Domain, AclPreview } from '../types/api';
 
 export function MqttClientsPage() {
@@ -145,6 +146,7 @@ export function MqttClientsPage() {
         </IonToolbar>
       </IonHeader>
       <IonContent className="ion-padding">
+        <PageSubNav items={systemsHubNav} />
         <IonLoading isOpen={creating} message="Processing..." />
         <IonAlert
           isOpen={showDeleteAlert}
