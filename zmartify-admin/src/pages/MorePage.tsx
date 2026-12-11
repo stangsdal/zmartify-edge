@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { IonContent, IonPage } from '@ionic/react';
 import { AppHeader } from '../components/AppHeader';
 import { NavLink } from 'react-router-dom';
@@ -22,7 +23,7 @@ export function MorePage() {
   const { context, isAdministrator } = useAccess();
   const hasTopLevelAdminNav = useHasTopLevelAdminNav();
   const canUseOwnerTools = isAdministrator || context?.sites.some((site) => site.role === 'owner') === true;
-  const sections = moreSections({ canUseOwnerTools, isAdministrator, hasTopLevelAdminNav });
+  const sections = moreSections({ canUseOwnerTools, isAdministrator, hasTopLevelAdminNav, isNativePlatform: Capacitor.isNativePlatform() });
 
   return (
     <IonPage>

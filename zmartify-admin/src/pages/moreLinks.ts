@@ -16,8 +16,14 @@ const personalLinks: MoreLink[] = [
   { label: 'Settings', description: 'Theme, property and client preferences', path: '/app/more/settings' },
 ];
 
+const onboardingLink: MoreLink = {
+  label: 'Onboarding',
+  description: 'Connect a new controller over Bluetooth',
+  path: '/app/onboarding/discover',
+};
+
 const ownerLinks: MoreLink[] = [
-  { label: 'Controllers', description: 'Onboarding, fleet operations and firmware releases', path: '/app/more/controllers' },
+  { label: 'Controllers', description: 'Status and firmware updates for your controllers', path: '/app/more/controllers' },
   { label: 'Firmware library', description: 'Published OTA and USB recovery releases', path: '/app/more/firmware' },
   { label: 'Site members', description: 'Manage roles and product access for your sites', path: '/app/more/members' },
 ];
@@ -36,16 +42,18 @@ export type MoreSectionsOptions = {
   isAdministrator: boolean;
   /** True when the sidebar with top-level admin entries is visible (tablet/desktop layouts). */
   hasTopLevelAdminNav: boolean;
+  /** Bluetooth onboarding only works in the native iOS app. */
+  isNativePlatform: boolean;
 };
 
-export function moreSections({ canUseOwnerTools, isAdministrator, hasTopLevelAdminNav }: MoreSectionsOptions): MoreSection[] {
+export function moreSections({ canUseOwnerTools, isAdministrator, hasTopLevelAdminNav, isNativePlatform }: MoreSectionsOptions): MoreSection[] {
   const sections: MoreSection[] = [{ title: 'Personal', links: personalLinks }];
 
   // Administrators reach the owner tools through the Systems and Sites hubs
   // when the top-level admin navigation is visible.
   const showOwnerSection = canUseOwnerTools && !(isAdministrator && hasTopLevelAdminNav);
   if (showOwnerSection) {
-    sections.push({ title: 'Site management', links: ownerLinks });
+    sections.push({ title: 'Site management', links: isNativePlatform ? [onboardingLink, ...ownerLinks] : ownerLinks });
   }
 
   if (isAdministrator && !hasTopLevelAdminNav) {

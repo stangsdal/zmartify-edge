@@ -192,7 +192,7 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
   const [typeFilter, setTypeFilter] = useState('all');
   const [siteFilter, setSiteFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(canManageFleet);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -204,7 +204,6 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
   const [lanCode, setLanCode] = useState('');
 
   const fetchDevices = async (options: { silent?: boolean } = {}) => {
-    if (!canManageFleet) return;
     try {
       if (!options.silent) setLoading(true);
       setError('');
@@ -216,14 +215,13 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
     }
   };
 
-  useEffect(() => { void fetchDevices(); }, [canManageFleet]);
+  useEffect(() => { void fetchDevices(); }, []);
   useEffect(() => {
-    if (!canManageFleet) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void fetchDevices({ silent: true });
     }, 30_000);
     return () => window.clearInterval(timer);
-  }, [canManageFleet]);
+  }, []);
   useEffect(() => {
     if (!canManageFleet || !selectedDeviceId) {
       setLabelStatus(null);
@@ -390,9 +388,9 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
 
   return (
     <IonPage>
-      <AppHeader title="Controllers" subtitle="Onboarding, fleet operations and firmware releases" />
+      <AppHeader title="Controllers" subtitle="Status and firmware updates for your controllers" />
       <IonContent className="ion-padding">
-        {canManageFleet || canOnboard ? <PageSubNav items={systemsHubNav} /> : null}
+        {canManageFleet ? <PageSubNav items={systemsHubNav} /> : null}
         <IonLoading isOpen={busy} message="Processing..." />
         <IonModal isOpen={showLanReset} onDidDismiss={() => setShowLanReset(false)}>
           <IonHeader>
@@ -438,9 +436,8 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
             </div>
           ) : null}
 
-          {canManageFleet ? (
-            <>
-              <section className="controller-summary">
+          <>
+            <section className="controller-summary">
                 <div><span>Controllers</span><strong>{devices.length}</strong></div>
                 <div><span>Online</span><strong>{onlineCount}</strong></div>
                 <div><span>Offline</span><strong>{offlineCount}</strong></div>
@@ -466,9 +463,11 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
                 <button type="button" className="controller-icon-button" onClick={() => { void fetchDevices(); }} title="Refresh controllers">
                   <IonIcon icon={refreshOutline} aria-hidden="true" />
                 </button>
-                <button type="button" className="controller-icon-button" onClick={() => { void downloadFactoryLabels(); }} title="Download labels for never-connected controllers">
-                  <IonIcon icon={downloadOutline} aria-hidden="true" />
-                </button>
+                {canManageFleet ? (
+                  <button type="button" className="controller-icon-button" onClick={() => { void downloadFactoryLabels(); }} title="Download labels for never-connected controllers">
+                    <IonIcon icon={downloadOutline} aria-hidden="true" />
+                  </button>
+                ) : null}
               </section>
 
               {error ? <p className="controller-message controller-message--error">{error}</p> : null}
@@ -561,9 +560,11 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
                       {canManageFleet && (
                         <IonButton size="small" fill="outline" onClick={() => history.push(`/app/devices/${encodeURIComponent(selectedDevice.device_id)}/usb-install`)}>USB-installation</IonButton>
                       )}
-                      <IonButton size="small" fill="outline" color="danger" onClick={() => setDeleteTarget(selectedDevice)}>
-                        <IonIcon slot="start" icon={trashOutline} /> Delete
-                      </IonButton>
+                      {canManageFleet ? (
+                        <IonButton size="small" fill="outline" color="danger" onClick={() => setDeleteTarget(selectedDevice)}>
+                          <IonIcon slot="start" icon={trashOutline} /> Delete
+                        </IonButton>
+                      ) : null}
                     </div>
                     {canManageFleet && factoryLabel?.deviceId === selectedDevice.device_id ? (
                       <div className="controller-label-qr">
@@ -575,8 +576,7 @@ export function ControllersPage({ canManageFleet, canOnboard }: ControllersPageP
                   </aside>
                 ) : null}
               </div>
-            </>
-          ) : null}
+          </>
         </div>
         <IonActionSheet
           isOpen={showAddMenu}
