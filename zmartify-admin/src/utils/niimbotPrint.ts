@@ -40,7 +40,7 @@ const renderLabelCanvas = async ({ qrUrl, controllerName, mac }: NiimbotFactoryL
   await QRCode.toCanvas(qrCanvas, qrUrl, {
     width: QR_SIZE_PX,
     margin: 0,
-    errorCorrectionLevel: 'M',
+    errorCorrectionLevel: 'L',
   });
 
   const canvas = document.createElement('canvas');
